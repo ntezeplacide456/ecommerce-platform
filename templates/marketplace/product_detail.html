@@ -1,0 +1,27 @@
+{% extends "layouts/marketplace.html" %}
+{% load static %}
+
+{% block title %}Product — Gura Go{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/pages/product-detail.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="container section" data-product-detail data-product-id="{{ product_id }}">
+  <div class="product-detail-skeleton" data-skeleton>
+    <div class="skeleton skeleton--image"></div>
+    <div class="stack">
+      <div class="skeleton skeleton--text"></div>
+      <div class="skeleton skeleton--title"></div>
+      <div class="skeleton skeleton--price"></div>
+      <div class="skeleton skeleton--text"></div>
+    </div>
+  </div>
+  <div data-product-content hidden></div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script type="module" src="{% static 'js/pages/product-detail.js' %}"></script>
+{% endblock %}

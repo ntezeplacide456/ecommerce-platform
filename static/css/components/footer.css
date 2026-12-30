@@ -1,0 +1,74 @@
+/* Gura Go — Footer (F1) */
+
+.footer {
+  background: var(--color-secondary);
+  color: var(--color-text-on-dark);
+  margin-top: auto;
+}
+
+.footer__inner {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-8);
+  padding-block: var(--space-10);
+}
+
+@media (min-width: 768px) {
+  .footer__inner {
+    grid-template-columns: 2fr repeat(3, 1fr);
+  }
+}
+
+.footer__brand {
+  max-width: 32ch;
+}
+.footer__logo {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-primary);
+  margin-bottom: var(--space-3);
+}
+.footer__tagline {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-on-dark);
+  opacity: 0.85;
+}
+
+.footer__col-title {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  margin-bottom: var(--space-3);
+  color: var(--color-white);
+}
+
+.footer__links {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.footer__link {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-on-dark);
+  opacity: 0.85;
+  transition: opacity var(--transition-fast);
+}
+.footer__link:hover {
+  opacity: 1;
+  text-decoration: underline;
+}
+.footer__link:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus-ring);
+  outline-offset: var(--focus-ring-offset);
+  border-radius: 2px;
+}
+
+.footer__bottom {
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+  padding-block: var(--space-4);
+  font-size: var(--font-size-sm);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  justify-content: space-between;
+  opacity: 0.85;
+}

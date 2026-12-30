@@ -1,0 +1,32 @@
+from django.urls import path
+
+from apps.memberships.views import (
+    InvitationListCreateView,
+    MemberDetailView,
+    MemberListView,
+)
+
+from .views import (
+    BusinessListCreateView,
+    BusinessPublishView,
+    BusinessRoleDetailView,
+    BusinessRoleListCreateView,
+    BusinessRolePermissionView,
+    BusinessSubmitView,
+    BusinessUnpublishView,
+)
+
+urlpatterns = [
+    path("", BusinessListCreateView.as_view()),
+    path("<uuid:business_id>/submit/", BusinessSubmitView.as_view()),
+    path("<uuid:business_id>/publish/", BusinessPublishView.as_view()),
+    path("<uuid:business_id>/unpublish/", BusinessUnpublishView.as_view()),
+    path("<uuid:business_id>/roles/", BusinessRoleListCreateView.as_view()),
+    path("<uuid:business_id>/roles/<uuid:role_id>/", BusinessRoleDetailView.as_view()),
+    path(
+        "<uuid:business_id>/roles/<uuid:role_id>/permissions/", BusinessRolePermissionView.as_view()
+    ),
+    path("<uuid:business_id>/members/", MemberListView.as_view()),
+    path("<uuid:business_id>/members/<uuid:member_id>/", MemberDetailView.as_view()),
+    path("<uuid:business_id>/invitations/", InvitationListCreateView.as_view()),
+]

@@ -1,0 +1,152 @@
+/* Gura Go — Layout primitives (F1) */
+
+.container {
+  width: 100%;
+  max-width: var(--container-max);
+  margin-inline: auto;
+  padding-inline: var(--container-pad);
+}
+
+@media (min-width: 768px) {
+  .container { --container-pad: var(--space-6); }
+}
+
+@media (min-width: 1024px) {
+  .container { --container-pad: var(--space-8); }
+}
+
+/* ---------- Stack: vertical rhythm ---------- */
+.stack > * + * { margin-top: var(--stack-gap, var(--space-4)); }
+.stack-sm { --stack-gap: var(--space-2); }
+.stack-md { --stack-gap: var(--space-4); }
+.stack-lg { --stack-gap: var(--space-8); }
+
+/* ---------- Cluster: inline items with wrap ---------- */
+.cluster {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cluster-gap, var(--space-3));
+}
+.cluster-sm { --cluster-gap: var(--space-2); }
+.cluster-lg { --cluster-gap: var(--space-6); }
+
+/* ---------- Grid ---------- */
+.grid {
+  display: grid;
+  gap: var(--grid-gap, var(--space-4));
+}
+.grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+/* Auto-fitting product grid: min 220px cards, grows to fit */
+.grid-auto {
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+.grid-auto-sm {
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+}
+
+/* ---------- Page shell ---------- */
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.page__main {
+  flex: 1;
+}
+
+/* ---------- Marketplace shell ---------- */
+.shell-marketplace {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+/* ---------- Dashboard shell ---------- */
+.shell-dashboard {
+  display: grid;
+  grid-template-columns: var(--sidebar-width) 1fr;
+  grid-template-rows: var(--topbar-height) 1fr;
+  grid-template-areas:
+    "sidebar topbar"
+    "sidebar main";
+  min-height: 100dvh;
+}
+
+.shell-dashboard__sidebar {
+  grid-area: sidebar;
+  background: var(--color-secondary);
+  color: var(--color-text-on-dark);
+  overflow-y: auto;
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+}
+
+.shell-dashboard__topbar {
+  grid-area: topbar;
+  background: var(--color-white);
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  align-items: center;
+  padding-inline: var(--space-6);
+  gap: var(--space-4);
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+}
+
+.shell-dashboard__main {
+  grid-area: main;
+  background: var(--color-surface);
+  padding: var(--space-6);
+  min-width: 0;               /* prevent grid blowout */
+}
+
+/* Mobile: collapse sidebar to off-canvas */
+@media (max-width: 1023px) {
+  .shell-dashboard {
+    grid-template-columns: 1fr;
+    grid-template-rows: var(--topbar-height) 1fr;
+    grid-template-areas:
+      "topbar"
+      "main";
+  }
+
+  .shell-dashboard__sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: var(--sidebar-width);
+    max-width: 85vw;
+    transform: translateX(-100%);
+    transition: transform var(--transition-normal);
+    z-index: var(--z-modal);
+  }
+
+  .shell-dashboard__sidebar[data-open="true"] {
+    transform: translateX(0);
+    box-shadow: var(--shadow-lg);
+  }
+}
+
+/* ---------- Section spacing ---------- */
+.section {
+  padding-block: var(--space-10);
+}
+.section-sm { padding-block: var(--space-6); }
+.section-lg { padding-block: var(--space-16); }
+
+/* ---------- Responsive helpers ---------- */
+@media (max-width: 639px) {
+  .hide-mobile { display: none !important; }
+}
+@media (min-width: 640px) {
+  .hide-tablet-up { display: none !important; }
+}
+@media (max-width: 1023px) {
+  .hide-desktop-down { display: none !important; }
+}

@@ -1,0 +1,19 @@
+.catalog-layout {
+  display: grid; gap: var(--space-6);
+  grid-template-columns: 1fr;
+}
+@media (min-width: 1024px) {
+  .catalog-layout { grid-template-columns: 260px 1fr; gap: var(--space-8); }
+}
+.catalog-filters {
+  display: flex; flex-direction: column; gap: var(--space-4);
+  align-self: start;
+}
+.catalog-toolbar {
+  display: flex; gap: var(--space-3); flex-wrap: wrap; align-items: center;
+  margin-bottom: var(--space-4);
+}
+.catalog-toolbar .search-input { min-width: 220px; }
+.catalog-count { color: var(--color-text-muted); font-size: var(--font-size-sm); margin-bottom: var(--space-3); }
+.pagination-wrap { margin-top: var(--space-8); display: flex; justify-content: center; }
+.pagination { display: flex; gap: var(--space-2); }

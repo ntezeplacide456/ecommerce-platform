@@ -1,0 +1,74 @@
+{# templates/marketplace/_design_preview.html — temporary #}
+{% extends "layouts/marketplace.html" %}
+{% load static %}
+
+{% block title %}Design System Preview{% endblock %}
+
+{% block content %}
+<div class="container section">
+  <h1 class="h1">Gura Go — Design System Preview</h1>
+
+  <section class="stack stack-lg">
+    <h2 class="h2">Buttons</h2>
+    <div class="cluster">
+      {% include "components/_button.html" with label="Primary" variant="primary" %}
+      {% include "components/_button.html" with label="Secondary" variant="secondary" %}
+      {% include "components/_button.html" with label="Ghost" variant="ghost" %}
+      {% include "components/_button.html" with label="Danger" variant="danger" %}
+      {% include "components/_button.html" with label="Small" variant="primary" size="sm" %}
+      {% include "components/_button.html" with label="Disabled" variant="primary" disabled=True %}
+      {% include "components/_button.html" label="Loading" variant="primary" loading=True %}
+    </div>
+  </section>
+
+  <section class="stack stack-lg">
+    <h2 class="h2">Form controls</h2>
+    <form class="form max-w-sm">
+      <div class="form-field">
+        <label for="demo-email" class="form-label">Email <span class="form-label__required">*</span></label>
+        <input id="demo-email" type="email" class="input" placeholder="you@example.com">
+        <div class="form-hint">We'll never share your email.</div>
+      </div>
+      <div class="form-field">
+        <label for="demo-invalid" class="form-label">Invalid field</label>
+        <input id="demo-invalid" type="text" class="input" aria-invalid="true" value="bad@value">
+        <div class="form-error">Enter a valid email address.</div>
+      </div>
+      <div class="form-field">
+        <label for="demo-select" class="form-label">Select</label>
+        <select id="demo-select" class="select">
+          <option>Option 1</option>
+          <option>Option 2</option>
+        </select>
+      </div>
+      <label class="check">
+        <input type="checkbox" checked> Remember me
+      </label>
+      <div class="form-actions">
+        <button type="submit" class="btn btn--primary">Submit</button>
+        <button type="button" class="btn btn--ghost">Cancel</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="stack stack-lg">
+    <h2 class="h2">Product cards</h2>
+    <div class="grid grid-auto">
+      {% for i in "1234" %}
+      <article class="product-card">
+        <div class="product-card__media">
+          <img src="{% static 'images/placeholder.svg' %}" alt="" loading="lazy">
+        </div>
+        <div class="product-card__body">
+          <h3 class="product-card__title">Demo product name that wraps to two lines</h3>
+          <p class="product-card__business">Demo Business Ltd.</p>
+          <div class="product-card__footer">
+            <span class="price">15,000 <span class="text-sm text-muted">RWF</span></span>
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

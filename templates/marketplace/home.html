@@ -1,0 +1,46 @@
+{% extends "layouts/marketplace.html" %}
+{% load static %}
+
+{% block title %}Gura Go — Shop from Rwanda's businesses{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/pages/home.css' %}">
+{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="container hero__content">
+    <p class="eyebrow hero__eyebrow">Rwanda · Multi-business marketplace</p>
+    <h1 class="hero__title text-balance">Shop local. Ship fast. Gura Go.</h1>
+    <p class="hero__lead">Discover products from businesses across Rwanda.</p>
+    <div class="cluster hero__actions">
+      <a href="/catalog/" class="btn btn--primary btn--lg">Browse all products</a>
+      <a href="/catalog/?ordering=-published_at" class="btn btn--ghost btn--lg">New arrivals</a>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section__head">
+      <h2 class="h2">Categories</h2>
+      <a href="/catalog/" class="link-more">Browse all</a>
+    </div>
+    <div class="grid grid-auto-sm" data-home-categories></div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section__head">
+      <h2 class="h2">New arrivals</h2>
+      <a href="/catalog/?ordering=-published_at" class="link-more">View more</a>
+    </div>
+    <div class="grid grid-auto" data-home-products></div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script type="module" src="{% static 'js/pages/home.js' %}"></script>
+{% endblock %}

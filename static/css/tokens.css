@@ -1,0 +1,125 @@
+/* Gura Go — Design Tokens (F1)
+   Brand palette: 60% Neon Orange / 30% Slate Gray / 10% Cool Cloud.
+   Accessibility neutrals are supporting colors; they never replace brand colors.
+   Contrast-verified pairings are documented in docs/frontend/tokens.md. */
+
+:root {
+  /* ---------- Brand (mandatory) ---------- */
+  --color-primary:        #FF5F1F;   /* Neon Orange */
+  --color-primary-hover:  #E85212;   /* darkened for hover/focus on light surfaces */
+  --color-primary-active: #CC4510;
+  --color-secondary:      #555963;   /* Slate Gray */
+  --color-secondary-hover:#454952;
+  --color-surface:        #F4F5F7;   /* Cool Cloud */
+
+  /* ---------- Accessibility supporting neutrals ---------- */
+  --color-white:          #FFFFFF;
+  --color-black:          #111111;
+  --color-text:           #1A1C1F;   /* body text on Cool Cloud / white  (15.8:1 on #F4F5F7) */
+  --color-text-muted:     #4A4E57;   /* secondary text                    (7.5:1 on #F4F5F7) */
+  --color-text-on-dark:   #F4F5F7;   /* text on Slate Gray                (5.4:1) */
+  --color-text-on-orange: #111111;   /* text on Neon Orange               (6.4:1) */
+  --color-border:         #D6D9DF;
+  --color-border-strong:  #B8BCC5;
+
+  /* ---------- Status ---------- */
+  --color-success:        #1B7F3B;
+  --color-success-bg:     #E7F5EC;
+  --color-warning:        #8A5A00;
+  --color-warning-bg:     #FDF3E0;
+  --color-danger:         #B3261E;
+  --color-danger-bg:      #FBEAE9;
+  --color-info:           #0B63CE;
+  --color-info-bg:        #E8F1FC;
+
+  /* ---------- Focus ---------- */
+  --color-focus-ring:     #0B63CE;   /* visible on white, Cool Cloud, Slate, and Orange */
+  --focus-ring-width:     2px;
+  --focus-ring-offset:    2px;
+
+  /* ---------- Disabled ---------- */
+  --color-disabled-bg:    #E4E6EA;
+  --color-disabled-text:  #6B6F78;
+  --color-disabled-border:#CFD3DA;
+
+  /* ---------- Typography ---------- */
+  --font-family-base: system-ui, -apple-system, BlinkMacSystemFont,
+                      "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-family-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --font-size-xs:   0.75rem;    /* 12px */
+  --font-size-sm:   0.875rem;   /* 14px */
+  --font-size-base: 1rem;       /* 16px */
+  --font-size-lg:   1.125rem;   /* 18px */
+  --font-size-xl:   1.375rem;   /* 22px */
+  --font-size-2xl:  1.75rem;    /* 28px */
+  --font-size-3xl:  2.25rem;    /* 36px */
+  --font-size-4xl:  3rem;       /* 48px */
+
+  --line-height-tight: 1.2;
+  --line-height-base:  1.5;
+  --line-height-loose: 1.7;
+
+  --font-weight-regular: 400;
+  --font-weight-medium:  500;
+  --font-weight-semibold:600;
+  --font-weight-bold:    700;
+
+  /* ---------- Spacing (4px grid) ---------- */
+  --space-1:  4px;
+  --space-2:  8px;
+  --space-3:  12px;
+  --space-4:  16px;
+  --space-5:  20px;
+  --space-6:  24px;
+  --space-8:  32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* ---------- Radius ---------- */
+  --radius-sm:   6px;
+  --radius-md:   10px;
+  --radius-lg:   16px;
+  --radius-xl:   24px;
+  --radius-pill: 999px;
+
+  /* ---------- Layout ---------- */
+  --container-max: 1440px;
+  --container-pad: var(--space-4);
+  --sidebar-width: 264px;
+  --topbar-height: 56px;
+  --control-height: 44px;      /* touch-friendly default */
+  --control-height-sm: 36px;
+
+  /* ---------- Elevation ---------- */
+  --shadow-sm: 0 1px 2px rgba(17, 17, 17, 0.06);
+  --shadow-md: 0 4px 12px rgba(17, 17, 17, 0.08);
+  --shadow-lg: 0 12px 32px rgba(17, 17, 17, 0.12);
+
+  /* ---------- Motion ---------- */
+  --transition-fast:   150ms ease;
+  --transition-normal: 250ms ease;
+
+  /* ---------- Z-index scale ---------- */
+  --z-dropdown: 100;
+  --z-sticky:   200;
+  --z-modal:    400;
+  --z-toast:    500;
+}
+
+/* Reduced motion: neutralize durations globally */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --transition-fast: 0ms;
+    --transition-normal: 0ms;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,56 @@
+from django.shortcuts import get_object_or_404
+from django.utils.text import slugify
+from rest_framework.exceptions import PermissionDenied
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from apps.authorization.services import has_business_permission
+from apps.businesses.models import Business
+
+from .models import Attribute
+from .serializers import AttributeSerializer
+
+
+class AttributeListCreateView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, business_id):
+        business = get_object_or_404(Business, pk=business_id)
+        if not has_business_permission(request.user, business, "attribute.view"):
+            raise PermissionDenied("Not authorized to view attributes.")
+        return Response(
+            AttributeSerializer(Attribute.objects.filter(business=business), many=True).data
+        )
+
+    def post(self, request, business_id):
+        business = get_object_or_404(Business, pk=business_id)
+        if not has_business_permission(request.user, business, "attribute.create"):
+            raise PermissionDenied("Not authorized to create attributes.")
+        serializer = AttributeSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        name = serializer.validated_data["name"]
+        base = slugify(name)
+        candidate = base
+        suffix = 2
+        while Attribute.objects.filter(business=business, slug=candidate).exists():
+            candidate = f"{base}-{suffix}"
+            suffix += 1
+        attribute = Attribute.objects.create(
+            business=business, slug=candidate, **serializer.validated_data
+        )
+        return Response(AttributeSerializer(attribute).data, status=201)
+
+
+class AttributeDetailView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def patch(self, request, business_id, attribute_id):
+        business = get_object_or_404(Business, pk=business_id)
+        attribute = get_object_or_404(Attribute, pk=attribute_id, business=business)
+        if not has_business_permission(request.user, business, "attribute.update"):
+            raise PermissionDenied("Not authorized to update attributes.")
+        serializer = AttributeSerializer(attribute, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(AttributeSerializer(attribute).data)

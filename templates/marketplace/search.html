@@ -1,0 +1,17 @@
+{% extends "layouts/marketplace.html" %}
+{% load static %}
+
+{% block title %}Search — Gura Go{% endblock %}
+
+{% block content %}
+<div class="container section">
+  <h1 class="h1">Search</h1>
+  <p class="text-muted" data-search-query aria-live="polite"></p>
+  <div class="grid grid-auto" data-product-grid></div>
+  <nav class="pagination-wrap" data-pagination aria-label="Pagination"></nav>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script type="module" src="{% static 'js/pages/search.js' %}"></script>
+{% endblock %}

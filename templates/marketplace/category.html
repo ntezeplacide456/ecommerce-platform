@@ -1,0 +1,16 @@
+{% extends "layouts/marketplace.html" %}
+{% load static %}
+
+{% block title %}Category — Gura Go{% endblock %}
+
+{% block content %}
+<div class="container section" data-category-page data-category-id="{{ category_id }}">
+  <h1 class="h1">Category</h1>
+  <div class="grid grid-auto" data-product-grid></div>
+  <nav class="pagination-wrap" data-pagination aria-label="Pagination"></nav>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script type="module" src="{% static 'js/pages/category.js' %}"></script>
+{% endblock %}

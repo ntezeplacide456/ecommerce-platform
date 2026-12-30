@@ -1,0 +1,43 @@
+<div class="sidebar">
+  <div class="sidebar__brand">Gura Go</div>
+
+  {# Business selector — wired in F4. Shown here as structural placeholder. #}
+  {% block business_selector %}{% endblock %}
+
+  <nav class="sidebar__nav" aria-label="Seller navigation">
+    <a href="{% url 'seller-overview' %}" class="sidebar__link" {% if request.resolver_match.url_name == 'seller-overview' %}aria-current="page"{% endif %}>
+      <span class="sidebar__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 13h8V3H3v10zm10 8h8V11h-8v10zM3 21h8v-6H3v6zM13 9h8V3h-8v6z"/></svg>
+      </span>
+      Overview
+    </a>
+
+    <div class="sidebar__section">Business</div>
+    <a href="{% url 'seller-business-profile' %}" class="sidebar__link">Business Profile</a>
+    <a href="{% url 'seller-business-publishing' %}" class="sidebar__link">Publishing Status</a>
+
+    <div class="sidebar__section">Catalog</div>
+    <a href="{% url 'seller-products' %}" class="sidebar__link">Products</a>
+    <a href="{% url 'seller-categories' %}" class="sidebar__link">Categories</a>
+    <a href="{% url 'seller-attributes' %}" class="sidebar__link">Attributes</a>
+    <a href="{% url 'seller-variants' %}" class="sidebar__link">Variants</a>
+
+    <div class="sidebar__section">Inventory</div>
+    <a href="{% url 'seller-inventory' %}" class="sidebar__link">Stock Adjustments</a>
+
+    <div class="sidebar__section">Marketing</div>
+    <a href="{% url 'seller-promotions' %}" class="sidebar__link">Promotions</a>
+    <a href="{% url 'seller-campaigns' %}" class="sidebar__link">Campaigns</a>
+    <a href="{% url 'seller-coupons' %}" class="sidebar__link">Coupons</a>
+
+    <div class="sidebar__section">Team</div>
+    <a href="{% url 'seller-members' %}" class="sidebar__link">Members</a>
+    <a href="{% url 'seller-invitations' %}" class="sidebar__link">Invitations</a>
+    <a href="{% url 'seller-roles' %}" class="sidebar__link">Roles</a>
+
+    <div class="sidebar__section">Account</div>
+    <a href="{% url 'account-profile' %}" class="sidebar__link">Profile</a>
+    <a href="{% url 'account-notifications' %}" class="sidebar__link">Notifications</a>
+    <a href="{% url 'account-security' %}" class="sidebar__link">Security</a>
+  </nav>
+</div>

@@ -1,0 +1,71 @@
+
+"""
+URL configuration for config project.
+
+The `urlpatterns` list routes URLs to views. For more information please see:
+    https://docs.djangoproject.com/en/5.2/topics/http/urls/
+Examples:
+Function views
+    1. Add an import:  from my_app import views
+    2. Add a URL to urlpatterns:  path('', views.home, name='home')
+Class-based views
+    1. Add an import:  from other_app.views import Home
+    2. Add a URL to urlpatterns:  path('', Home.as_view(), name='home')
+Including another URLconf
+    1. Import the include() function: from django.urls import include, path
+    2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
+"""
+
+from django.contrib import admin
+from django.urls import include, path
+from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
+from rest_framework.permissions import AllowAny
+
+from apps.memberships.views import InvitationAcceptView, InvitationDeclineView
+from common.health.views import api_health
+
+SpectacularAPIView.permission_classes = [AllowAny]
+SpectacularSwaggerView.permission_classes = [AllowAny]
+from apps.marketplace import views as marketplace_views
+
+urlpatterns = [
+    path("admin/", admin.site.urls),
+    path("health/", include("common.health.urls")),
+    path("api/v1/auth/", include("apps.authentication.urls")),
+    path("api/v1/account/", include("apps.accounts.urls")),
+    path("api/v1/businesses/", include("apps.businesses.urls")),
+    path("api/v1/platform/", include("apps.platform_management.urls")),
+    path("api/v1/notifications/", include("apps.notifications.urls")),
+    path("api/v1/metrics/", include("apps.observability.urls")),
+    path("api/v1/catalog/", include("apps.catalog.urls")),
+    path("api/v1/businesses/<uuid:business_id>/products/", include("apps.products.urls")),
+    path("api/v1/businesses/<uuid:business_id>/categories/", include("apps.categories.urls")),
+    path("api/v1/businesses/<uuid:business_id>/attributes/", include("apps.attributes.urls")),
+    path(
+        "api/v1/businesses/<uuid:business_id>/products/<uuid:product_id>/variants/",
+        include("apps.variants.urls"),
+    ),
+    path("api/v1/businesses/<uuid:business_id>/inventory/", include("apps.inventory.urls")),
+    path(
+        "api/v1/businesses/<uuid:business_id>/products/<uuid:product_id>/media/",
+        include("apps.product_media.urls"),
+    ),
+    path("api/v1/businesses/<uuid:business_id>/promotions/", include("apps.promotions.urls")),
+    path("api/v1/businesses/<uuid:business_id>/campaigns/", include("apps.campaigns.urls")),
+    path("api/v1/businesses/<uuid:business_id>/coupons/", include("apps.coupons.urls")),
+    path("api/v1/businesses/<uuid:business_id>/pricing/", include("apps.pricing.urls")),
+    path("api/v1/invitations/<str:token>/accept/", InvitationAcceptView.as_view()),
+    path("api/v1/invitations/<str:token>/decline/", InvitationDeclineView.as_view()),
+    path("api/v1/health/", api_health),
+    path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
+    path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
+    path("", marketplace_views.home, name="marketplace-home"),
+    path("catalog/", marketplace_views.catalog, name="marketplace-catalog"),
+    path("products/<uuid:product_id>/", marketplace_views.product_detail, name="marketplace-product-detail"),
+    path("categories/<uuid:category_id>/", marketplace_views.category, name="marketplace-category"),
+    path("search/", marketplace_views.search, name="marketplace-search"),
+    path("businesses/<uuid:business_id>/", marketplace_views.business_storefront, name="marketplace-business"),
+]
+urlpatterns += [
+   
+]

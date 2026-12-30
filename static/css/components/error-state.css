@@ -1,0 +1,8 @@
+.error-state {
+  grid-column: 1 / -1;
+  text-align: center; padding: var(--space-12) var(--space-4);
+  background: var(--color-danger-bg); color: var(--color-danger);
+  border-radius: var(--radius-lg);
+  display: flex; flex-direction: column; align-items: center; gap: var(--space-4);
+}
+.error-state__message { font-weight: var(--font-weight-medium); }

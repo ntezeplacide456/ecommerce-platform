@@ -1,0 +1,145 @@
+/* Gura Go — Button (F1)
+   Variants: primary, secondary, ghost, danger.
+   Sizes: sm, md (default), lg.
+   States: default, hover, active, focus-visible, disabled, loading. */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  padding: 0 var(--space-5);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.btn:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* ---------- Primary: Neon Orange ----------
+   Text is --color-text-on-orange (#111) for AA contrast (6.4:1). */
+.btn--primary {
+  background: var(--color-primary);
+  color: var(--color-text-on-orange);
+  border-color: var(--color-primary);
+}
+.btn--primary:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
+}
+.btn--primary:active:not(:disabled) {
+  background: var(--color-primary-active);
+  border-color: var(--color-primary-active);
+}
+
+/* ---------- Secondary: Slate Gray ---------- */
+.btn--secondary {
+  background: var(--color-secondary);
+  color: var(--color-text-on-dark);
+  border-color: var(--color-secondary);
+}
+.btn--secondary:hover:not(:disabled) {
+  background: var(--color-secondary-hover);
+  border-color: var(--color-secondary-hover);
+}
+
+/* ---------- Ghost: transparent on light ---------- */
+.btn--ghost {
+  background: transparent;
+  color: var(--color-text);
+  border-color: var(--color-border-strong);
+}
+.btn--ghost:hover:not(:disabled) {
+  background: var(--color-surface);
+  border-color: var(--color-secondary);
+}
+
+/* ---------- Danger ---------- */
+.btn--danger {
+  background: var(--color-danger);
+  color: var(--color-white);
+  border-color: var(--color-danger);
+}
+.btn--danger:hover:not(:disabled) {
+  filter: brightness(0.92);
+}
+
+/* ---------- Sizes ---------- */
+.btn--sm {
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-4);
+  font-size: var(--font-size-sm);
+}
+.btn--lg {
+  min-height: 52px;
+  padding: 0 var(--space-8);
+  font-size: var(--font-size-lg);
+}
+.btn--block { width: 100%; }
+.btn--icon { padding: 0; width: var(--control-height); }
+.btn--icon.btn--sm { width: var(--control-height-sm); }
+
+/* ---------- Disabled ---------- */
+.btn:disabled,
+.btn[aria-disabled="true"] {
+  background: var(--color-disabled-bg);
+  color: var(--color-disabled-text);
+  border-color: var(--color-disabled-border);
+  cursor: not-allowed;
+}
+
+/* ---------- Loading ----------
+   Add `is-loading` and keep label; spinner replaces icon slot. */
+.btn.is-loading {
+  pointer-events: none;
+  position: relative;
+  color: transparent;
+}
+.btn.is-loading::after {
+  content: "";
+  position: absolute;
+  width: 1em;
+  height: 1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  color: inherit;
+  /* Restore visible color for spinner only */
+  border-color: var(--color-text-on-orange);
+  border-right-color: transparent;
+  animation: btn-spin 0.6s linear infinite;
+}
+.btn--secondary.is-loading::after,
+.btn--ghost.is-loading::after,
+.btn--danger.is-loading::after {
+  border-color: currentColor;
+  border-right-color: transparent;
+  color: var(--color-white);
+}
+.btn--ghost.is-loading::after { color: var(--color-text); }
+
+@keyframes btn-spin {
+  to { transform: rotate(360deg); }
+}
+.badge {
+  display: inline-block; padding: 2px var(--space-2); border-radius: var(--radius-pill);
+  font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold);
+  background: var(--color-surface); color: var(--color-text-muted);
+}
+.badge--in_stock { background: var(--color-success-bg); color: var(--color-success); }
+.badge--low_stock { background: var(--color-warning-bg); color: var(--color-warning); }
+.badge--out_of_stock { background: var(--color-danger-bg); color: var(--color-danger); }

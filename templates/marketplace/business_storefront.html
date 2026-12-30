@@ -1,0 +1,16 @@
+{% extends "layouts/marketplace.html" %}
+{% load static %}
+
+{% block title %}Storefront — Gura Go{% endblock %}
+
+{% block content %}
+<div class="container section" data-business-id="{{ business_id }}">
+  <header class="storefront-header" data-business-header></header>
+  <div class="grid grid-auto" data-product-grid></div>
+  <nav class="pagination-wrap" data-pagination aria-label="Pagination"></nav>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script type="module" src="{% static 'js/pages/business-storefront.js' %}"></script>
+{% endblock %}

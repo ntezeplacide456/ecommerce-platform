@@ -1,0 +1,14 @@
+.hero {
+  background: var(--color-primary);
+  color: var(--color-text-on-orange);
+  padding-block: var(--space-16);
+}
+.hero__eyebrow { color: var(--color-text-on-orange); opacity: 0.85; }
+.hero__title { font-size: clamp(var(--font-size-3xl), 6vw, 4rem); letter-spacing: -0.03em; }
+.hero__lead { font-size: var(--font-size-lg); max-width: 48ch; margin-top: var(--space-4); }
+.hero__actions { margin-top: var(--space-6); }
+.section__head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  margin-bottom: var(--space-6); gap: var(--space-4);
+}
+.link-more { color: var(--color-primary-hover); font-weight: var(--font-weight-semibold); font-size: var(--font-size-sm); }

@@ -1,0 +1,13 @@
+{% extends "layouts/base.html" %}
+
+{% block body_class %}page{% endblock %}
+
+{% block body %}
+  {% include "components/_navbar.html" %}
+
+  <main id="main" class="page__main">
+    {% block content %}{% endblock %}
+  </main>
+
+  {% include "components/_footer.html" %}
+{% endblock %}

@@ -1,0 +1,75 @@
+[project]
+name = "ecommerce-platform"
+version = "0.1.0"
+description = "Production-oriented Django e-commerce platform foundation"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "Django==5.2.9",
+  "djangorestframework==3.16.1",
+  "django-cors-headers==4.7.0",
+  "django-filter==25.1",
+  "django-redis==5.4.0",
+  "drf-spectacular==0.28.0",
+  "celery==5.5.3",
+  "channels==4.3.1",
+  "channels-redis==4.3.0",
+  "daphne==4.2.1",
+  "psycopg[binary]==3.2.12",
+  "redis==6.4.0",
+  "django-storages[s3]==1.14.6",
+  "boto3==1.42.21",
+  "whitenoise==6.11.0",
+  "python-json-logger==4.0.0",
+  "djangorestframework-simplejwt==5.5.1",
+  "prometheus-client==0.22.1",
+  "djangorestframework-simplejwt==5.5.1",
+]
+
+[project.optional-dependencies]
+dev = [
+  "coverage==7.10.7",
+  "pre-commit==4.3.0",
+  "pytest==8.4.2",
+  "pytest-asyncio==1.1.0",
+  "pytest-django==4.11.1",
+  "ruff==0.13.3",
+]
+performance = [
+  "locust==2.37.11",
+]
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+py-modules = []
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "S", "C4"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["S101"]
+"apps/**/tests/**/*.py" = ["S101", "S106"]
+"config/settings/development.py" = ["S104"]
+"config/settings/testing.py" = ["S105"]
+"**/migrations/*.py" = ["E501"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.testing"
+python_files = ["test_*.py"]
+testpaths = ["tests", "apps"]
+addopts = "-ra --strict-markers"
+asyncio_mode = "strict"
+markers = ["integration: requires running infrastructure"]
+
+[tool.coverage.run]
+source = ["config", "common"]
+branch = true
