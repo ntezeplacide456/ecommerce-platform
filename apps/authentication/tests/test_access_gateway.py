@@ -1,10 +1,19 @@
 import pytest
+from django.core.cache import cache
 from rest_framework.test import APIClient
 
 from apps.accounts.models import User
 from apps.authorization.models import PlatformRole
 from apps.businesses.services import register_business
 from django.core.management import call_command
+
+
+
+@pytest.fixture(autouse=True)
+def clear_auth_throttle_cache():
+    cache.clear()
+    yield
+    cache.clear()
 
 
 @pytest.mark.django_db
