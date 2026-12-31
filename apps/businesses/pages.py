@@ -34,6 +34,7 @@ def business_profile_page(request, business_id):
     )
 
 
+@never_cache
 def business_products_page(request, business_id):
     get_object_or_404(Business, pk=business_id)
     return render(
@@ -43,10 +44,21 @@ def business_products_page(request, business_id):
     )
 
 
+@never_cache
 def business_orders_page(request, business_id):
     get_object_or_404(Business, pk=business_id)
     return render(
         request,
         "business/orders.html",
+        {"business_id": str(business_id)},
+    )
+
+
+@never_cache
+def business_team_page(request, business_id):
+    get_object_or_404(Business, pk=business_id)
+    return render(
+        request,
+        "business/team.html",
         {"business_id": str(business_id)},
     )
