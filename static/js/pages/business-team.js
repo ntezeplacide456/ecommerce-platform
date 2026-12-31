@@ -38,12 +38,18 @@ if (root) {
 
   async function loadTeam() {
     try {
-      const [members, invitations, roles] = await Promise.all([
+      const results = await Promise.allSettled([
         apiGet(`${base}/members/`),
         apiGet(`${base}/invitations/`),
         apiGet(`${base}/roles/`),
       ]);
+      const members = results[0].status === "fulfilled" ? results[0].value : [];
+      const invitations = results[1].status === "fulfilled" ? results[1].value : [];
+      const roles = results[2].status === "fulfilled" ? results[2].value : [];
       membersNode.replaceChildren();
+      if (results[0].status === "rejected") {
+        membersNode.append(el("p", results[0].reason.message || "Members could not be loaded.", "portal-notice"));
+      }
       if (!members.length) membersNode.append(el("p", "No active team members.", "portal-notice"));
       for (const member of members) {
         const row = el("article", undefined, "business-data-row");
@@ -55,6 +61,9 @@ if (root) {
       }
 
       invitesNode.replaceChildren();
+      if (results[1].status === "rejected") {
+        invitesNode.append(el("p", results[1].reason.message || "Invitations could not be loaded.", "portal-notice"));
+      }
       const pending = invitations.filter((invite) => invite.status === "PENDING");
       if (!pending.length) invitesNode.append(el("p", "There are no pending invitations.", "portal-notice"));
       for (const invite of pending) {
