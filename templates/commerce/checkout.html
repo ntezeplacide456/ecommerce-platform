@@ -1,0 +1,22 @@
+{% extends "layouts/marketplace.html" %}
+{% load static %}
+{% block title %}Checkout — Gura Go{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/customer-workspace.css' %}">{% endblock %}
+{% block content %}
+<section class="container section customer-page" data-customer-checkout data-business-id="{{ business.id }}">
+  <header class="customer-page__header"><div><p class="eyebrow">SECURE CHECKOUT</p><h1 class="h1">Delivery details</h1><p class="text-muted">Your order will be placed with {{ business.name }}.</p></div><a href="/cart/" class="btn btn--ghost">Back to cart</a></header>
+  <div class="customer-cart-layout"><form class="card customer-form stack" data-checkout-form>
+    <h2 class="h3">Recipient information</h2>
+    <div class="customer-form__row"><label class="form-field"><span>Full name</span><input class="input" name="customer_name" autocomplete="name" required maxlength="200"></label><label class="form-field"><span>Email address</span><input class="input" name="customer_email" type="email" autocomplete="email" required></label></div>
+    <label class="form-field"><span>Phone number</span><input class="input" name="phone" type="tel" autocomplete="tel" required maxlength="32" placeholder="+250 7…"></label>
+    <h2 class="h3 customer-form__section-title">Delivery address</h2>
+    <label class="form-field"><span>Street / village / house details</span><input class="input" name="address_line1" required maxlength="240" autocomplete="street-address"></label>
+    <div class="customer-form__row"><label class="form-field"><span>City</span><input class="input" name="city" required maxlength="100" value="Kigali"></label><label class="form-field"><span>District</span><input class="input" name="district" maxlength="100"></label></div>
+    <div class="customer-form__row"><label class="form-field"><span>Province</span><input class="input" name="province" maxlength="100"></label><label class="form-field"><span>Country</span><input class="input" name="country" value="Rwanda" required maxlength="100"></label></div>
+    <label class="form-field"><span>Delivery notes (optional)</span><textarea class="input" name="delivery_notes" rows="3" maxlength="500" placeholder="Landmark, preferred delivery time…"></textarea></label>
+    <p class="customer-feedback" role="status" aria-live="polite" data-checkout-message></p>
+    <button class="btn btn--primary btn--lg" type="submit" data-checkout-submit>Place order</button>
+  </form><aside class="customer-summary card"><h2 class="h3">Order summary</h2><p class="text-muted" data-checkout-business>{{ business.name }}</p><div data-checkout-items>Loading items…</div><div class="customer-summary__total"><span>Subtotal</span><strong data-checkout-total>—</strong></div><p class="text-muted customer-summary__note">This checkout creates an order for this business only. The order total currently reflects product prices only; delivery fees are not calculated by the platform yet. Payment instructions are shown after your order is placed.</p></aside></div>
+</section>
+{% endblock %}
+{% block extra_js %}<script type="module" src="{% static 'js/pages/customer-checkout.js' %}"></script>{% endblock %}

@@ -18,6 +18,15 @@ if (root) {
   async function load() {
     try {
       const data = await getOrderPaymentInstructions(orderId);
+      const number = root.querySelector("[data-payment-order-number]");
+      if (number) number.textContent = `Order ${data.order_number}`;
+      const amount = form.elements.amount;
+      if (amount) {
+        amount.value = data.amount_due;
+        amount.setAttribute("aria-label", `Amount paid in ${data.currency}`);
+        const label = form.querySelector("[data-payment-amount-label]");
+        if (label) label.textContent = `Amount paid (${data.currency})`;
+      }
       const methods = new Map();
       instructionsEl.replaceChildren();
       for (const item of data.items || []) {
@@ -51,6 +60,11 @@ if (root) {
     } catch (error) {
       instructionsEl.textContent = error.message || "Could not load payment instructions.";
       submit.disabled = true;
+      if (error.status === 401) {
+        const link = el("a", "Sign in to view payment instructions", "btn btn--primary");
+        link.href = `/login/?next=${encodeURIComponent(window.location.pathname)}`;
+        instructionsEl.append(link);
+      }
     }
   }
 

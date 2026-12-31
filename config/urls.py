@@ -21,15 +21,23 @@ from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.permissions import AllowAny
 
+from apps.accounts.views import customer_profile_page
+from apps.commerce.dashboard import business_panel_page
+from apps.commerce.urls import urlpatterns as commerce_urlpatterns
+from apps.commerce.views import (
+    business_payment_settings_page,
+    customer_cart_page,
+    customer_checkout_page,
+    customer_order_payment_page,
+    customer_order_tracking_page,
+    customer_orders_page,
+)
+from apps.marketplace import views as marketplace_views
 from apps.memberships.views import InvitationAcceptView, InvitationDeclineView
 from common.health.views import api_health
 
 SpectacularAPIView.permission_classes = [AllowAny]
 SpectacularSwaggerView.permission_classes = [AllowAny]
-from apps.marketplace import views as marketplace_views
-from apps.commerce.urls import urlpatterns as commerce_urlpatterns
-from apps.commerce.dashboard import business_panel_page
-from apps.commerce.views import business_payment_settings_page, customer_order_payment_page
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -62,16 +70,39 @@ urlpatterns = [
     path("api/v1/health/", api_health),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
+    path("login/", marketplace_views.customer_login, name="customer-login"),
+    path("register/", marketplace_views.customer_register, name="customer-register"),
     path("", marketplace_views.home, name="marketplace-home"),
     path("catalog/", marketplace_views.catalog, name="marketplace-catalog"),
-    path("products/<uuid:product_id>/", marketplace_views.product_detail, name="marketplace-product-detail"),
+    path(
+        "products/<uuid:product_id>/",
+        marketplace_views.product_detail,
+        name="marketplace-product-detail",
+    ),
     path("categories/<uuid:category_id>/", marketplace_views.category, name="marketplace-category"),
     path("search/", marketplace_views.search, name="marketplace-search"),
-    path("businesses/<uuid:business_id>/", marketplace_views.business_storefront, name="marketplace-business"),
+    path(
+        "businesses/<uuid:business_id>/",
+        marketplace_views.business_storefront,
+        name="marketplace-business",
+    ),
 ]
 urlpatterns += [
     path("api/v1/", include(commerce_urlpatterns)),
     path("businesses/<uuid:business_id>/manage/", business_panel_page, name="business-panel"),
-    path("businesses/<uuid:business_id>/manage/payments/", business_payment_settings_page, name="business-payment-settings"),
+    path(
+        "businesses/<uuid:business_id>/manage/payments/",
+        business_payment_settings_page,
+        name="business-payment-settings",
+    ),
+    path("cart/", customer_cart_page, name="customer-cart"),
+    path("checkout/<uuid:business_id>/", customer_checkout_page, name="customer-checkout"),
+    path("account/orders/", customer_orders_page, name="customer-orders"),
+    path(
+        "account/orders/<uuid:order_id>/",
+        customer_order_tracking_page,
+        name="customer-order-tracking",
+    ),
+    path("account/profile/", customer_profile_page, name="customer-profile"),
     path("orders/<uuid:order_id>/pay/", customer_order_payment_page, name="customer-order-payment"),
 ]

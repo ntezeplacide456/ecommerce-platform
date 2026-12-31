@@ -1,16 +1,16 @@
 {% extends "layouts/marketplace.html" %}
 {% load static %}
-{% block title %}Pay order {{ order.number }} — Gura Go{% endblock %}
+{% block title %}Make a payment — Gura Go{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/business-payments.css' %}">{% endblock %}
 {% block content %}
-<section class="container section" data-order-payment data-order-id="{{ order.id }}">
-  <header class="business-payments__header"><div><p class="text-muted">Order {{ order.number }}</p><h1 class="h1">Complete your offline payment</h1><p>Send the payment to the business using one of the instructions below, then submit your transaction reference.</p></div></header>
+<section class="container section" data-order-payment data-order-id="{{ order_id }}">
+  <header class="business-payments__header"><div><p class="text-muted" data-payment-order-number>Order details</p><h1 class="h1">Complete your offline payment</h1><p>Send the payment to the business using one of the instructions below, then submit your transaction reference.</p></div></header>
   <div class="business-payments__grid">
     <section class="card stack"><h2 class="h3">Payment instructions</h2><div data-payment-instructions>Loading payment instructions…</div></section>
     <section class="card stack"><h2 class="h3">Submit payment details</h2><p class="text-muted">Your order remains pending until the business verifies the transfer.</p>
       <form class="stack" data-payment-submit>
         <label class="form-field"><span>Payment method</span><select class="input" name="payment_method" data-payment-method required></select></label>
-        <label class="form-field"><span>Amount paid ({{ order.currency }})</span><input class="input" name="amount" type="number" min="0.01" step="0.01" value="{{ order.grand_total }}" required></label>
+        <label class="form-field"><span data-payment-amount-label>Amount paid</span><input class="input" name="amount" type="number" min="0.01" step="0.01" value="" required></label>
         <label class="form-field"><span>Your phone number (optional)</span><input class="input" name="payer_phone" type="tel" maxlength="32"></label>
         <label class="form-field"><span>Transaction reference</span><input class="input" name="transaction_reference" maxlength="120" required placeholder="Enter the MoMo transaction ID"></label>
         <label class="form-field"><span>Proof URL (optional)</span><input class="input" name="proof_url" type="url" maxlength="1000" placeholder="https://..."></label>

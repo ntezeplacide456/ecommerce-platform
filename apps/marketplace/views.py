@@ -17,4 +17,15 @@ def search(request):
     return render(request, "marketplace/search.html")
 
 def business_storefront(request, business_id):
-    return render(request, "marketplace/business_storefront.html", {"business_id": str(business_id)})
+    return render(
+        request,
+        "marketplace/business_storefront.html",
+        {"business_id": str(business_id)},
+    )
+
+def customer_login(request):
+    return render(request, "auth/login.html")
+
+
+def customer_register(request):
+    return render(request, "auth/register.html")

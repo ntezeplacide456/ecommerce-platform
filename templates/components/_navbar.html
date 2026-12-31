@@ -1,3 +1,4 @@
+{% load static %}
 <header class="navbar" role="banner">
   {# Announcement bar — driven by context var `announcement` if provided #}
   {% if announcement %}
@@ -29,17 +30,17 @@
     </div>
 
     <nav class="navbar__actions" aria-label="Account">
-      {% if user.is_authenticated %}
-        <a href="/account" class="navbar__link">Account</a>
-        <a href="/account/notifications" class="navbar__link">Notifications</a>
-        <form action="/logout" method="post" class="inline">
-          {% csrf_token %}
-          <button type="submit" class="navbar__link">Log out</button>
-        </form>
-      {% else %}
-        <a href="/login" class="navbar__link">Log in</a>
-        <a href="/register" class="btn btn--primary btn--sm">Sign up</a>
-      {% endif %}
+      <div data-guest-nav>
+        <a href="/cart/" class="navbar__link">Cart</a>
+        <a href="/login/" class="navbar__link">Log in</a>
+        <a href="/register/" class="btn btn--primary btn--sm">Sign up</a>
+      </div>
+      <div data-authenticated-nav hidden>
+        <a href="/cart/" class="navbar__link">Cart</a>
+        <a href="/account/orders/" class="navbar__link">Orders</a>
+        <a href="/account/profile/" class="navbar__link">Profile</a>
+        <button type="button" class="navbar__link" data-customer-logout>Log out</button>
+      </div>
     </nav>
   </div>
 
@@ -52,4 +53,5 @@
       </div>
     </nav>
   {% endif %}
+  <script type="module" src="{% static 'js/pages/customer-nav.js' %}"></script>
 </header>

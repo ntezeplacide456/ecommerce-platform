@@ -1,0 +1,27 @@
+{% extends "layouts/marketplace.html" %}
+{% load static %}
+{% block title %}My profile — Gura Go{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/customer-workspace.css' %}">{% endblock %}
+{% block content %}
+<section class="container section customer-page" data-customer-profile>
+  <header class="customer-page__header"><div><p class="eyebrow">YOUR ACCOUNT</p><h1 class="h1">Personal profile</h1><p class="text-muted">Keep your contact details up to date for order updates and delivery.</p></div><a href="/account/orders/" class="btn btn--ghost">View orders</a></header>
+  <form class="card customer-profile-form stack" data-profile-form>
+    <div class="customer-profile-form__avatar" data-profile-initials>GG</div>
+    <div class="customer-form__row"><label class="form-field"><span>First name</span><input class="input" name="first_name" autocomplete="given-name" maxlength="150" required></label><label class="form-field"><span>Last name</span><input class="input" name="last_name" autocomplete="family-name" maxlength="150" required></label></div>
+    <label class="form-field"><span>Email address</span><input class="input" name="email" type="email" readonly></label>
+    <label class="form-field"><span>Phone number</span><input class="input" name="phone_number" type="tel" autocomplete="tel" maxlength="32"></label>
+    <div class="customer-profile-meta" data-profile-verification></div>
+    <p class="customer-feedback" role="status" aria-live="polite" data-profile-message></p>
+    <button class="btn btn--primary" type="submit" data-profile-save>Save changes</button>
+  </form>
+  <form class="card customer-profile-form stack customer-password-form" data-password-form>
+    <h2 class="h3">Change password</h2>
+    <label class="form-field"><span>Current password</span><input class="input" name="current_password" type="password" autocomplete="current-password" required></label>
+    <label class="form-field"><span>New password</span><input class="input" name="password" type="password" autocomplete="new-password" minlength="8" required></label>
+    <label class="form-field"><span>Confirm new password</span><input class="input" name="password_confirm" type="password" autocomplete="new-password" minlength="8" required></label>
+    <p class="customer-feedback" role="status" aria-live="polite" data-password-message></p>
+    <button class="btn btn--secondary" type="submit" data-password-save>Update password</button>
+  </form>
+</section>
+{% endblock %}
+{% block extra_js %}<script type="module" src="{% static 'js/pages/customer-profile.js' %}"></script>{% endblock %}

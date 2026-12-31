@@ -8,7 +8,6 @@ from rest_framework.views import APIView
 
 from apps.businesses.models import Business
 from apps.categories.models import Category
-from apps.inventory.models import InventoryItem
 from apps.product_media.models import ProductMedia
 from apps.products.models import Product
 from apps.variants.models import ProductVariant, VariantAttributeValue

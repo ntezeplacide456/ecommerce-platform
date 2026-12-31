@@ -154,7 +154,7 @@ class RegistrationSerializer(serializers.Serializer):
         try:
             validate_password(attrs["password"], user=temp_user)
         except DjangoValidationError as exc:
-            raise serializers.ValidationError({"password": list(exc.messages)})
+            raise serializers.ValidationError({"password": list(exc.messages)}) from exc
 
         return attrs
 
@@ -237,7 +237,7 @@ class ResetPasswordSerializer(serializers.Serializer):
         try:
             validate_password(attrs["password"], user=record.user)
         except DjangoValidationError as exc:
-            raise serializers.ValidationError({"password": list(exc.messages)})
+            raise serializers.ValidationError({"password": list(exc.messages)}) from exc
 
         attrs["record"] = record
         return attrs
@@ -259,5 +259,5 @@ class ChangePasswordSerializer(serializers.Serializer):
         try:
             validate_password(attrs["password"], user=user)
         except DjangoValidationError as exc:
-            raise serializers.ValidationError({"password": list(exc.messages)})
+            raise serializers.ValidationError({"password": list(exc.messages)}) from exc
         return attrs
