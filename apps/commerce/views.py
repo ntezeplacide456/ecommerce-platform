@@ -240,3 +240,9 @@ def business_payment_settings_page(request, business_id):
     if not has_business_permission(request.user, business, "payment.manage"):
         raise PermissionDenied("You do not have permission to manage payment instructions.")
     return render(request, "business/payment-settings.html", {"business": business})
+
+
+@login_required
+def customer_order_payment_page(request, order_id):
+    order = get_object_or_404(Order, pk=order_id, customer=request.user)
+    return render(request, "commerce/order-payment.html", {"order": order})
