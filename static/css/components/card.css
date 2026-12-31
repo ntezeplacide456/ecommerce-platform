@@ -149,3 +149,22 @@
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
 }
+
+/* Customer shopping actions */
+.product-card__add {
+  width: 100%;
+  margin-top: var(--space-2);
+}
+.product-card__add:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+.product-card__feedback {
+  min-height: 1rem;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+.product-card__business:hover {
+  color: var(--color-primary-hover);
+  text-decoration: underline;
+}
