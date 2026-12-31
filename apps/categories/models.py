@@ -13,8 +13,13 @@ class Category(models.Model):
         HIDDEN = "HIDDEN", "Hidden"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    # A null business marks a platform-wide category maintained by Platform Admin.
     business = models.ForeignKey(
-        "businesses.Business", on_delete=models.CASCADE, related_name="categories"
+        "businesses.Business",
+        on_delete=models.CASCADE,
+        related_name="categories",
+        null=True,
+        blank=True,
     )
     parent = models.ForeignKey(
         "self", on_delete=models.PROTECT, null=True, blank=True, related_name="children"
@@ -40,6 +45,11 @@ class Category(models.Model):
         constraints = [
             models.UniqueConstraint(
                 fields=("business", "slug"), name="unique_category_slug_per_business"
+            ),
+            models.UniqueConstraint(
+                fields=("slug",),
+                condition=models.Q(business__isnull=True),
+                name="unique_global_category_slug",
             ),
         ]
         indexes = [
