@@ -34,7 +34,14 @@ if (root) {
         card.append(head, summary, actions);
         list.append(card);
       }
-    } catch (error) { list.replaceChildren(node("p", error.message || "Could not load your orders.", "customer-feedback")); }
+    } catch (error) {
+      list.replaceChildren(node("p", error.message || "Could not load your orders.", "customer-feedback"));
+      if (error.status === 401) {
+        const link = node("a", "Sign in to view your orders", "btn btn--primary");
+        link.href = `/login/?next=${encodeURIComponent("/account/orders/")}`;
+        list.append(link);
+      }
+    }
   }
   load();
 }
