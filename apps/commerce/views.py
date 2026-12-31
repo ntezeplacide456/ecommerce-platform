@@ -228,3 +228,15 @@ class ReviewOfflinePaymentView(APIView):
             payment.order.status = Order.Status.CONFIRMED
             payment.order.save(update_fields=["status", "updated_at"])
         return Response(OfflinePaymentSubmissionSerializer(payment).data)
+
+
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import render
+
+
+@login_required
+def business_payment_settings_page(request, business_id):
+    business = get_object_or_404(Business, pk=business_id)
+    if not has_business_permission(request.user, business, "payment.manage"):
+        raise PermissionDenied("You do not have permission to manage payment instructions.")
+    return render(request, "business/payment-settings.html", {"business": business})
