@@ -62,13 +62,19 @@ def get_user_access_payload(user):
     """Resolve portal access without exposing internal role names or user types."""
     from apps.authorization.models import PlatformRole
 
-    has_platform_access = (
-        user.is_superuser
-        or PlatformRole.objects.filter(
-            users=user,
-            permissions__is_platform_permission=True,
-        ).exists()
-    )
+    if user.is_superuser:
+        platform_capabilities = ["*"]
+    else:
+        platform_roles = PlatformRole.objects.filter(users=user).prefetch_related("permissions")
+        platform_capabilities = sorted(
+            {
+                permission.code
+                for role in platform_roles
+                for permission in role.permissions.all()
+                if permission.is_platform_permission
+            }
+        )
+    has_platform_access = user.is_superuser or bool(platform_capabilities)
 
     memberships = (
         BusinessMembership.objects.filter(
@@ -114,4 +120,8 @@ def get_user_access_payload(user):
     else:
         destination = "/account/profile/"
 
-    return {"businesses": businesses, "destination": destination}
+    return {
+        "businesses": businesses,
+        "platform_capabilities": platform_capabilities,
+        "destination": destination,
+    }
