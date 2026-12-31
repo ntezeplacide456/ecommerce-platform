@@ -36,7 +36,14 @@ class CartView(APIView):
         serializer.is_valid(raise_exception=True)
         product = get_object_or_404(Product, pk=serializer.validated_data["product_id"], business=business, publication_status=Product.PublicationStatus.PUBLISHED, visibility=Product.Visibility.PUBLIC)
         cart = _cart(request.user, business)
-        item, created = CartItem.objects.update_or_create(cart=cart, product=product, defaults={"quantity": serializer.validated_data["quantity"]})
+        with transaction.atomic():
+            item, created = CartItem.objects.select_for_update().get_or_create(
+                cart=cart, product=product, defaults={"quantity": serializer.validated_data["quantity"]}
+            )
+            if not created:
+                item.quantity = min(item.quantity + serializer.validated_data["quantity"], 999)
+                item.save(update_fields=["quantity", "updated_at"])
+        cart.refresh_from_db()
         return Response(CartSerializer(cart).data, status=201 if created else 200)
     def delete(self, request, business_id):
         business = self.get_business(business_id)
@@ -250,3 +257,47 @@ def business_payment_settings_page(request, business_id):
 def customer_order_payment_page(request, order_id):
     order = get_object_or_404(Order, pk=order_id, customer=request.user)
     return render(request, "commerce/order-payment.html", {"order": order})
+
+
+
+class CustomerCartView(APIView):
+    """Return the signed-in customer's active carts grouped by business."""
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        carts = (
+            Cart.objects.filter(customer=request.user, status=Cart.Status.ACTIVE, items__isnull=False)
+            .select_related("business")
+            .prefetch_related("items__product")
+            .distinct()
+            .order_by("-updated_at")
+        )
+        return Response({"carts": CartSerializer(carts, many=True).data})
+
+
+class CartItemDetailView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def patch(self, request, item_id):
+        item = get_object_or_404(
+            CartItem.objects.select_related("cart", "cart__business", "product"),
+            pk=item_id, cart__customer=request.user, cart__status=Cart.Status.ACTIVE,
+        )
+        quantity = request.data.get("quantity")
+        if isinstance(quantity, bool) or not str(quantity).isdigit() or not 1 <= int(quantity) <= 999:
+            raise ValidationError({"quantity": "Quantity must be a whole number between 1 and 999."})
+        available = item.product.publication_status == Product.PublicationStatus.PUBLISHED and item.product.visibility == Product.Visibility.PUBLIC
+        if not available:
+            raise ValidationError({"product": "This product is no longer available."})
+        item.quantity = int(quantity)
+        item.save(update_fields=["quantity", "updated_at"])
+        return Response(CartSerializer(item.cart).data)
+
+    def delete(self, request, item_id):
+        item = get_object_or_404(
+            CartItem.objects.select_related("cart"),
+            pk=item_id, cart__customer=request.user, cart__status=Cart.Status.ACTIVE,
+        )
+        cart = item.cart
+        item.delete()
+        return Response(CartSerializer(cart).data)
