@@ -35,6 +35,9 @@ if (root) {
       const payment = root.querySelector("[data-order-payment-status]");
       payment.replaceChildren();
       if (!(order.payments || []).length) payment.append(node("p", order.status === "PENDING_PAYMENT" ? "No payment has been submitted yet." : "No payment record available.", "text-muted"));
+      else if (order.payments.some((entry) => entry.status === "SUBMITTED")) {
+        payment.append(node("p", "Your payment details have been submitted and are awaiting business verification.", "text-muted"));
+      }
       for (const p of order.payments || []) {
         payment.append(node("p", `${p.status}: ${p.transaction_reference}`, `customer-status customer-status--${p.status.toLowerCase()}`));
         if (p.review_note) payment.append(node("small", p.review_note, "text-muted"));
