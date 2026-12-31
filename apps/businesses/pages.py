@@ -30,7 +30,7 @@ def business_profile_page(request, business_id):
     return render(
         request,
         "business/profile.html",
-        {"business_id": str(business_id)},
+        {"business_id": str(business_id), "active_nav": "profile"},
     )
 
 
@@ -40,7 +40,7 @@ def business_products_page(request, business_id):
     return render(
         request,
         "business/products.html",
-        {"business_id": str(business_id)},
+        {"business_id": str(business_id), "active_nav": "products"},
     )
 
 
@@ -50,7 +50,7 @@ def business_orders_page(request, business_id):
     return render(
         request,
         "business/orders.html",
-        {"business_id": str(business_id)},
+        {"business_id": str(business_id), "active_nav": "orders"},
     )
 
 
@@ -60,7 +60,7 @@ def business_team_page(request, business_id):
     return render(
         request,
         "business/team.html",
-        {"business_id": str(business_id)},
+        {"business_id": str(business_id), "active_nav": "team"},
     )
 
 
