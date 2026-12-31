@@ -50,14 +50,19 @@ def has_business_permission(user, business, permission_code):
 def has_platform_permission(user, permission_code):
     if not user or not user.is_authenticated or not user.is_active:
         return False
-    return user.platform_roles.filter(permissions__code=permission_code).exists()
+    if user.is_superuser:
+        return True
+    return user.platform_roles.filter(
+        permissions__code=permission_code,
+        permissions__is_platform_permission=True,
+    ).exists()
 
 
 def get_user_access_payload(user):
     """Return permitted destinations without disclosing internal role names."""
     from apps.authorization.models import PlatformRole
 
-    has_platform_access = PlatformRole.objects.filter(
+    has_platform_access = user.is_superuser or PlatformRole.objects.filter(
         users=user,
         permissions__is_platform_permission=True,
     ).exists()
