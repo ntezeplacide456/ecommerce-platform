@@ -28,6 +28,7 @@ SpectacularAPIView.permission_classes = [AllowAny]
 SpectacularSwaggerView.permission_classes = [AllowAny]
 from apps.marketplace import views as marketplace_views
 from apps.commerce.urls import urlpatterns as commerce_urlpatterns
+from apps.commerce.dashboard import business_panel_page
 from apps.commerce.views import business_payment_settings_page, customer_order_payment_page
 
 urlpatterns = [
@@ -70,6 +71,7 @@ urlpatterns = [
 ]
 urlpatterns += [
     path("api/v1/", include(commerce_urlpatterns)),
+    path("businesses/<uuid:business_id>/manage/", business_panel_page, name="business-panel"),
     path("businesses/<uuid:business_id>/manage/payments/", business_payment_settings_page, name="business-payment-settings"),
     path("orders/<uuid:order_id>/pay/", customer_order_payment_page, name="customer-order-payment"),
 ]
