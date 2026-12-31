@@ -102,3 +102,129 @@ class BusinessOrderListView(APIView):
             raise PermissionDenied("Not authorized to view business orders.")
         orders = Order.objects.filter(business=business).prefetch_related("items").order_by("-created_at")
         return Response(OrderSerializer(orders, many=True).data)
+
+
+from django.utils import timezone
+from .models import OfflinePaymentMethod, OfflinePaymentSubmission
+from .serializers import OfflinePaymentMethodSerializer, OfflinePaymentSubmissionSerializer
+
+
+class BusinessPaymentMethodsView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get_business(self, request, business_id):
+        business = get_object_or_404(Business, pk=business_id)
+        if not has_business_permission(request.user, business, "payment.manage"):
+            raise PermissionDenied("Not authorized to manage payment instructions.")
+        return business
+
+    def get(self, request, business_id):
+        business = self.get_business(request, business_id)
+        methods = OfflinePaymentMethod.objects.filter(business=business).select_related("product")
+        return Response(OfflinePaymentMethodSerializer(methods, many=True, context={"business": business}).data)
+
+    def post(self, request, business_id):
+        business = self.get_business(request, business_id)
+        serializer = OfflinePaymentMethodSerializer(data=request.data, context={"business": business})
+        serializer.is_valid(raise_exception=True)
+        method = serializer.save(business=business)
+        return Response(OfflinePaymentMethodSerializer(method, context={"business": business}).data, status=201)
+
+
+class BusinessPaymentMethodDetailView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def patch(self, request, business_id, method_id):
+        business = get_object_or_404(Business, pk=business_id)
+        if not has_business_permission(request.user, business, "payment.manage"):
+            raise PermissionDenied("Not authorized to manage payment instructions.")
+        method = get_object_or_404(OfflinePaymentMethod, pk=method_id, business=business)
+        serializer = OfflinePaymentMethodSerializer(method, data=request.data, partial=True, context={"business": business})
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(OfflinePaymentMethodSerializer(method, context={"business": business}).data)
+
+    def delete(self, request, business_id, method_id):
+        business = get_object_or_404(Business, pk=business_id)
+        if not has_business_permission(request.user, business, "payment.manage"):
+            raise PermissionDenied("Not authorized to manage payment instructions.")
+        method = get_object_or_404(OfflinePaymentMethod, pk=method_id, business=business)
+        method.is_active = False
+        method.save(update_fields=["is_active", "updated_at"])
+        return Response(status=204)
+
+
+class OrderPaymentInstructionsView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, order_id):
+        order = get_object_or_404(Order.objects.prefetch_related("items"), pk=order_id, customer=request.user)
+        result = []
+        for item in order.items.all():
+            methods = OfflinePaymentMethod.objects.filter(business=order.business, is_active=True, scope="PRODUCT", product=item.product)
+            if not methods.exists():
+                methods = OfflinePaymentMethod.objects.filter(business=order.business, is_active=True, scope="BUSINESS", product__isnull=True)
+            result.append({
+                "order_item_id": str(item.id),
+                "product_id": str(item.product_id),
+                "product_name": item.product_name,
+                "quantity": item.quantity,
+                "line_total": str(item.line_total),
+                "payment_methods": OfflinePaymentMethodSerializer(methods, many=True).data,
+            })
+        return Response({"order_id": str(order.id), "order_number": order.number, "amount_due": str(order.grand_total), "currency": order.currency, "items": result})
+
+
+class SubmitOfflinePaymentView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @transaction.atomic
+    def post(self, request, order_id):
+        order = get_object_or_404(Order.objects.select_for_update(), pk=order_id, customer=request.user)
+        if order.status != Order.Status.PENDING_PAYMENT:
+            raise ValidationError({"order": "This order is not awaiting payment."})
+        serializer = OfflinePaymentSubmissionSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        method = get_object_or_404(OfflinePaymentMethod, pk=serializer.validated_data["payment_method"].id, business=order.business, is_active=True)
+        amount = serializer.validated_data.get("amount")
+        if amount != order.grand_total:
+            raise ValidationError({"amount": "Submitted amount must equal the order total."})
+        if not order.items.filter(product__in=Product.objects.filter(pk=method.product_id)).exists() and method.scope == OfflinePaymentMethod.Scope.PRODUCT:
+            raise ValidationError({"payment_method": "This product-specific payment method is not applicable to this order."})
+        submission = serializer.save(order=order, customer=request.user, payment_method=method)
+        return Response(OfflinePaymentSubmissionSerializer(submission).data, status=201)
+
+
+class BusinessPaymentSubmissionListView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, business_id):
+        business = get_object_or_404(Business, pk=business_id)
+        if not has_business_permission(request.user, business, "payment.verify"):
+            raise PermissionDenied("Not authorized to review payments.")
+        rows = OfflinePaymentSubmission.objects.filter(order__business=business).select_related("order", "payment_method", "customer")
+        return Response(OfflinePaymentSubmissionSerializer(rows, many=True).data)
+
+
+class ReviewOfflinePaymentView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @transaction.atomic
+    def post(self, request, business_id, payment_id, action):
+        business = get_object_or_404(Business, pk=business_id)
+        if not has_business_permission(request.user, business, "payment.verify"):
+            raise PermissionDenied("Not authorized to verify payments.")
+        payment = get_object_or_404(OfflinePaymentSubmission.objects.select_for_update(), pk=payment_id, order__business=business)
+        if payment.status != OfflinePaymentSubmission.Status.SUBMITTED:
+            raise ValidationError({"payment": "This payment has already been reviewed."})
+        if action not in ("verify", "reject"):
+            raise ValidationError({"action": "Action must be verify or reject."})
+        payment.status = OfflinePaymentSubmission.Status.VERIFIED if action == "verify" else OfflinePaymentSubmission.Status.REJECTED
+        payment.reviewed_by = request.user
+        payment.reviewed_at = timezone.now()
+        payment.review_note = str(request.data.get("note", ""))[:500]
+        payment.save(update_fields=["status", "reviewed_by", "reviewed_at", "review_note"])
+        if action == "verify":
+            payment.order.status = Order.Status.CONFIRMED
+            payment.order.save(update_fields=["status", "updated_at"])
+        return Response(OfflinePaymentSubmissionSerializer(payment).data)
