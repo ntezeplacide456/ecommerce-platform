@@ -1,4 +1,4 @@
-import { apiGet } from "../api/client.js";
+import { apiGet, apiPost } from "../api/client.js";
 
 const root = document.querySelector("[data-business-workspace]");
 if (root) {
@@ -7,11 +7,18 @@ if (root) {
   const logout = root.querySelector("[data-logout]");
   const login = () => window.location.assign(`/login/?next=${encodeURIComponent(window.location.pathname)}`);
 
-  logout?.addEventListener("click", () => {
-    sessionStorage.removeItem("access_token");
-    sessionStorage.removeItem("refresh_token");
-    sessionStorage.removeItem("user");
-    window.location.assign("/login/");
+  logout?.addEventListener("click", async () => {
+    const refresh = sessionStorage.getItem("refresh_token");
+    try {
+      if (refresh) await apiPost("/auth/logout/", { refresh });
+    } catch {
+      // Expired refresh tokens still clear the local session.
+    } finally {
+      sessionStorage.removeItem("access_token");
+      sessionStorage.removeItem("refresh_token");
+      sessionStorage.removeItem("user");
+      window.location.assign("/login/");
+    }
   });
 
   const element = (tag, text, className) => {
