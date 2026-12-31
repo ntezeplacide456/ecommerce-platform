@@ -17,4 +17,7 @@ def test_permission_code_preserves_namespace_separators():
 
 def test_permission_code_normalizer_preserves_dotted_and_underscored_segments():
     assert normalize_permission_code("business.manage_members") == "business.manage_members"
-    assert normalize_permission_code("platform.business.view_pending") == "platform.business.view_pending"
+    assert (
+        normalize_permission_code("platform.business.view_pending")
+        == "platform.business.view_pending"
+    )
