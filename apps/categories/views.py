@@ -1,11 +1,7 @@
-from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
-from django.utils import timezone
-from django.utils.text import slugify
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated
-from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -49,12 +45,11 @@ class CategoryListCreateView(APIView):
 
 
 
-
 class CategoryTreeView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request, business_id):
-        business = _get_business_for_user(request.user, business_id, "category.view")
+        business = _get_business(request.user, business_id, "category.view")
         categories = list(
             Category.objects.filter(Q(business=business) | Q(business__isnull=True))
             .select_related("parent")
@@ -75,12 +70,12 @@ class CategoryDetailView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request, business_id, category_id):
-        business = _get_business_for_user(request.user, business_id, "category.view")
+        business = _get_business(request.user, business_id, "category.view")
         category = get_object_or_404(Category, pk=category_id, business=business)
         return Response(_serialize_category(category))
 
     def patch(self, request, business_id, category_id):
-        business = _get_business_for_user(request.user, business_id, "category.update")
+        business = _get_business(request.user, business_id, "category.update")
         category = get_object_or_404(Category, pk=category_id, business=business)
         if "name" in request.data:
             category.name = str(request.data["name"]).strip()
@@ -111,7 +106,7 @@ class CategoryDetailView(APIView):
         return self.patch(request, business_id, category_id)
 
     def delete(self, request, business_id, category_id):
-        business = _get_business_for_user(request.user, business_id, "category.delete")
+        business = _get_business(request.user, business_id, "category.delete")
         category = get_object_or_404(Category, pk=category_id, business=business)
         category.delete()
         return Response(status=204)
