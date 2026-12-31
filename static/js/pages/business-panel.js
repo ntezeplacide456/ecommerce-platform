@@ -1,0 +1,24 @@
+import { apiGet } from "../api/client.js";
+
+const root = document.querySelector("[data-business-panel]");
+if (root) {
+  const businessId = root.dataset.businessId;
+  const errorNode = root.querySelector("[data-dashboard-error]");
+  const formatMoney = (value) => new Intl.NumberFormat("en-RW", { maximumFractionDigits: 0 }).format(Number(value || 0));
+  const set = (key, value) => {
+    const node = root.querySelector(`[data-stat="${key}"]`);
+    if (node) node.textContent = value;
+  };
+  apiGet(`/businesses/${businessId}/dashboard/`)
+    .then((data) => {
+      for (const [section, values] of Object.entries(data)) {
+        if (!values || typeof values !== "object") continue;
+        for (const [key, value] of Object.entries(values)) {
+          set(`${section}.${key}`, key === "completed_value" ? formatMoney(value) : value);
+        }
+      }
+    })
+    .catch((error) => {
+      if (errorNode) errorNode.textContent = error.message || "Dashboard summary could not be loaded.";
+    });
+}
