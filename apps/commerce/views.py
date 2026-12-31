@@ -253,10 +253,8 @@ def business_payment_settings_page(request, business_id):
     return render(request, "business/payment-settings.html", {"business": business})
 
 
-@login_required
 def customer_order_payment_page(request, order_id):
-    order = get_object_or_404(Order, pk=order_id, customer=request.user)
-    return render(request, "commerce/order-payment.html", {"order": order})
+    return render(request, "commerce/order-payment.html", {"order_id": str(order_id)})
 
 
 
@@ -318,12 +316,10 @@ class CustomerOrderDetailView(APIView):
         return Response(data)
 
 
-@login_required
 def customer_cart_page(request):
     return render(request, "commerce/cart.html")
 
 
-@login_required
 def customer_checkout_page(request, business_id):
     business = get_object_or_404(
         Business, pk=business_id,
@@ -333,12 +329,9 @@ def customer_checkout_page(request, business_id):
     return render(request, "commerce/checkout.html", {"business": business})
 
 
-@login_required
 def customer_orders_page(request):
     return render(request, "commerce/orders.html")
 
 
-@login_required
 def customer_order_tracking_page(request, order_id):
-    order = get_object_or_404(Order, pk=order_id, customer=request.user)
-    return render(request, "commerce/order-tracking.html", {"order": order})
+    return render(request, "commerce/order-tracking.html", {"order_id": str(order_id)})
