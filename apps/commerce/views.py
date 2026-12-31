@@ -37,7 +37,7 @@ class CartView(APIView):
         product = get_object_or_404(Product, pk=serializer.validated_data["product_id"], business=business, publication_status=Product.PublicationStatus.PUBLISHED, visibility=Product.Visibility.PUBLIC)
         cart = _cart(request.user, business)
         with transaction.atomic():
-            item, created = CartItem.objects.select_for_update().get_or_create(
+            _, created = CartItem.objects.select_for_update().get_or_create(
                 cart=cart, product=product, defaults={"quantity": serializer.validated_data["quantity"]}
             )
             if not created:
