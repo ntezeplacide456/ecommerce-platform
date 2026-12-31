@@ -14,7 +14,7 @@ from apps.products.models import Product
 from apps.inventory.models import InventoryItem
 from apps.authorization.services import has_business_permission
 from .models import Cart, CartItem, Order, OrderItem
-from .serializers import CartSerializer, CartItemInputSerializer, OrderSerializer
+from .serializers import CartSerializer, CartItemInputSerializer, CheckoutInputSerializer, OrderSerializer
 
 
 def _cart(customer, business):
@@ -65,11 +65,11 @@ class CheckoutView(APIView):
         items = list(cart.items.select_related("product").order_by("product_id"))
         if not items:
             raise ValidationError({"cart": "Cannot checkout an empty cart."})
-        name = str(request.data.get("customer_name") or "").strip()
-        email = str(request.data.get("customer_email") or request.user.email).strip()
-        address = request.data.get("shipping_address")
-        if not name or not email or not isinstance(address, dict) or not address:
-            raise ValidationError({"customer_name": "Name, email and a shipping_address object are required."})
+        checkout_serializer = CheckoutInputSerializer(data=request.data)
+        checkout_serializer.is_valid(raise_exception=True)
+        name = checkout_serializer.validated_data["customer_name"].strip()
+        email = checkout_serializer.validated_data["customer_email"].strip()
+        address = checkout_serializer.validated_data["shipping_address"]
         subtotal = Decimal("0.00")
         for item in items:
             product = Product.objects.select_for_update().get(pk=item.product_id, business=business)
