@@ -1,3 +1,4 @@
+import { apiGet } from "../api/client.js";
 import { createBusiness } from "../api/businesses.api.js";
 
 const root = document.querySelector("[data-business-onboarding]");
@@ -5,9 +6,30 @@ if (root) {
   const form = root.querySelector("[data-onboarding-form]");
   const message = root.querySelector("[data-onboarding-message]");
   const submit = root.querySelector("[data-onboarding-submit]");
+  const login = () => window.location.replace(`/login/?next=${encodeURIComponent(window.location.pathname)}`);
 
   if (!sessionStorage.getItem("access_token")) {
-    window.location.assign(`/login/?next=${encodeURIComponent(window.location.pathname)}`);
+    login();
+  } else {
+    submit.disabled = true;
+    apiGet("/auth/me/")
+      .then((user) => {
+        if (user.destination === "/platform/") {
+          window.location.replace("/platform/");
+          return;
+        }
+        submit.disabled = false;
+      })
+      .catch((error) => {
+        if (error.status === 401) {
+          sessionStorage.removeItem("access_token");
+          sessionStorage.removeItem("refresh_token");
+          sessionStorage.removeItem("user");
+          login();
+          return;
+        }
+        message.textContent = error.message || "Your account access could not be verified.";
+      });
   }
 
   form?.addEventListener("submit", async (event) => {
@@ -24,10 +46,10 @@ if (root) {
 
     try {
       const business = await createBusiness(payload);
-      window.location.assign(`/businesses/${encodeURIComponent(business.id)}/manage/`);
+      window.location.replace(`/businesses/${encodeURIComponent(business.id)}/manage/`);
     } catch (error) {
       if (error.status === 401) {
-        window.location.assign(`/login/?next=${encodeURIComponent(window.location.pathname)}`);
+        login();
         return;
       }
       message.textContent = error.message || "The business could not be created. Check your details and try again.";
