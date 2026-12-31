@@ -74,7 +74,7 @@ class BusinessUnpublishView(APIView):
 class BusinessReviewView(APIView):
     permission_classes = [IsAuthenticated]
     def post(self, request, business_id, action):
-        if not request.user.is_staff and not has_platform_permission(request.user, "business.review"):
+        if not request.user.is_staff and not has_platform_permission(request.user, "platform.business.review"):
             raise PermissionDenied("Platform review permission required.")
         business = get_object_or_404(Business, pk=business_id)
         reason = request.data.get("reason", "")
