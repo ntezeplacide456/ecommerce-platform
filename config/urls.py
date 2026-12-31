@@ -35,6 +35,7 @@ from apps.commerce.dashboard import business_panel_page
 from apps.commerce.urls import urlpatterns as commerce_urlpatterns
 from apps.commerce.views import (
     business_payment_settings_page,
+    business_payment_reviews_page,
     customer_cart_page,
     customer_checkout_page,
     customer_order_payment_page,
@@ -117,6 +118,16 @@ urlpatterns += [
         "businesses/<uuid:business_id>/manage/orders/",
         business_orders_page,
         name="business-orders",
+    ),
+    path(
+        "businesses/<uuid:business_id>/manage/team/",
+        business_team_page,
+        name="business-team",
+    ),
+    path(
+        "businesses/<uuid:business_id>/manage/payment-reviews/",
+        business_payment_reviews_page,
+        name="business-payment-reviews",
     ),
     path("businesses/<uuid:business_id>/manage/", business_panel_page, name="business-panel"),
     path(
