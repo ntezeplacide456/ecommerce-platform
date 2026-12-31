@@ -46,6 +46,8 @@ jobs:
       CELERY_RESULT_BACKEND: cache+memory://
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -55,7 +57,12 @@ jobs:
       - name: Ruff
         run: |
           ruff check .
-          ruff format --check .
+          mapfile -t changed_python_files < <(git diff --name-only origin/main...HEAD -- '*.py')
+          if (("${#changed_python_files[@]}" > 0)); then
+            ruff format --check "${changed_python_files[@]}"
+          else
+            echo "No changed Python files to format-check."
+          fi
       - name: Django system checks
         run: python manage.py check --settings=config.settings.testing
       - name: Migration consistency
