@@ -16,7 +16,16 @@ if (root) {
       form.elements.phone_number.value = profile.phone_number || "";
       initials.textContent = [profile.first_name, profile.last_name].filter(Boolean).map((v) => v[0]).join("").toUpperCase() || "GG";
       verification.textContent = `Email ${profile.email_verified ? "verified" : "not verified"} · Phone ${profile.phone_verified ? "verified" : "not verified"}`;
-    } catch (error) { message.textContent = error.message || "Could not load your profile."; save.disabled = true; }
+    } catch (error) {
+      message.textContent = error.message || "Could not load your profile.";
+      save.disabled = true;
+      if (error.status === 401) {
+        const link = document.createElement("a");
+        link.href = `/login/?next=${encodeURIComponent("/account/profile/")}`;
+        link.textContent = "Sign in to manage your profile";
+        message.append(" ", link);
+      }
+    }
   }
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
