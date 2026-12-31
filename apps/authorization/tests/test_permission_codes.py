@@ -6,12 +6,14 @@ from apps.authorization.models import normalize_permission_code
 
 @pytest.mark.django_db
 def test_permission_code_preserves_namespace_separators():
-    permission = Permission.objects.create(
-        code="product.create",
-        name="Create product",
+    seeded_permission = Permission.objects.get(code="product.create")
+    created_permission = Permission.objects.create(
+        code="test.scope.create",
+        name="Create scoped test permission",
     )
 
-    assert permission.code == "product.create"
+    assert seeded_permission.code == "product.create"
+    assert created_permission.code == "test.scope.create"
     assert Permission.objects.filter(code="product.create").exists()
 
 
