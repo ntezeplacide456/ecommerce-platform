@@ -78,3 +78,5 @@
 
 .navbar__actions [data-guest-nav],.navbar__actions [data-authenticated-nav]{display:flex;align-items:center;gap:14px}
 .navbar__actions [hidden]{display:none!important}
+
+.customer-business-entry{display:flex;align-items:center;justify-content:space-between;gap:20px;margin:0 0 20px;padding:20px 22px}.customer-business-entry h2{margin:0 0 6px}.customer-business-entry p:last-child{max-width:560px;margin:0;font-size:12px;line-height:1.6}.customer-business-entry .eyebrow{margin:0 0 7px}@media(max-width:640px){.customer-business-entry{align-items:flex-start;flex-direction:column}}
