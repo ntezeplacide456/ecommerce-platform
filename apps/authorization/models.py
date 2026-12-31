@@ -1,4 +1,4 @@
-# import uuid
+import uuid
 
 
 # from django.core.exceptions import ValidationError
@@ -222,7 +222,10 @@ class Permission(models.Model):
                 with transaction.atomic():
                     return super().save(*args, **kwargs)
             except IntegrityError as exc:
-                if "authorization_permission_code_key" not in str(exc) and attempt == max_retries - 1:
+                if (
+                    "authorization_permission_code_key" not in str(exc)
+                    and attempt == max_retries - 1
+                ):
                     raise
                 if attempt == max_retries - 1:
                     raise
