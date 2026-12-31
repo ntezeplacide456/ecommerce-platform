@@ -1,0 +1,39 @@
+{% extends "layouts/base.html" %}
+{% load static %}
+{% block title %}Products · Business Portal{% endblock %}
+{% block body_class %}business-workspace-page{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/business-panel.css' %}"><link rel="stylesheet" href="{% static 'css/pages/business-portal.css' %}">{% endblock %}
+{% block body %}
+<div class="business-workspace" data-business-portal data-business-products data-business-id="{{ business_id }}">
+  {% include "business/_portal_sidebar.html" %}
+  <main class="business-main" id="main">
+    {% include "business/_portal_topbar.html" with page_title="Products" %}
+    <div class="business-content">
+      <section class="business-welcome">
+        <div><p class="business-eyebrow">CATALOGUE MANAGEMENT</p><h1>Products</h1><p>Manage the items customers can discover and purchase.</p></div>
+        <button class="portal-button portal-button--primary" type="button" data-open-product-form data-permission="product.create">Add product <span>＋</span></button>
+      </section>
+      <section class="portal-panel" data-product-editor hidden>
+        <div class="portal-panel__heading"><h2>Add a product</h2><p>Enter the essential product information. You can add more detail later.</p></div>
+        <form class="portal-form" data-product-form>
+          <div class="portal-form-grid">
+            <div class="portal-field"><label for="product-name">Product name</label><input id="product-name" name="name" maxlength="240" required></div>
+            <div class="portal-field"><label for="product-sku">SKU</label><input id="product-sku" name="sku" maxlength="100"></div>
+            <div class="portal-field"><label for="product-price">Price (RWF)</label><input id="product-price" name="base_price" type="number" min="0" step="0.01" required></div>
+            <div class="portal-field"><label for="product-brand">Brand</label><input id="product-brand" name="brand" maxlength="120"></div>
+          </div>
+          <div class="portal-field"><label for="product-description">Short description</label><textarea id="product-description" name="short_description" rows="2" maxlength="500"></textarea></div>
+          <p class="portal-form-message" data-product-message role="status" aria-live="polite"></p>
+          <div class="portal-form-actions"><button class="portal-button portal-button--quiet" type="button" data-cancel-product>Cancel</button><button class="portal-button portal-button--primary" type="submit" data-save-product>Create product</button></div>
+        </form>
+      </section>
+      <section class="portal-panel">
+        <div class="portal-panel__heading"><h2>Product catalogue</h2><p data-product-count>Loading products…</p></div>
+        <div class="business-data-list" data-product-list aria-live="polite"><div class="portal-notice">Loading your catalogue…</div></div>
+      </section>
+      <p class="business-dashboard-error" data-portal-error role="status" aria-live="polite"></p>
+    </div>
+  </main>
+</div>
+{% endblock %}
+{% block extra_js %}<script type="module" src="{% static 'js/pages/business-portal.js' %}"></script><script type="module" src="{% static 'js/pages/business-products.js' %}"></script>{% endblock %}
