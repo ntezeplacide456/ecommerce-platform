@@ -1,6 +1,7 @@
 import pytest
 
-from apps.authorization.models import Permission, normalize_permission_code
+from apps.authorization.models import Permission
+from apps.authorization.models import normalize_permission_code
 
 
 @pytest.mark.django_db
