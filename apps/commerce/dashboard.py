@@ -1,4 +1,5 @@
 from django.core.exceptions import PermissionDenied
+from django.db import DatabaseError
 from django.db.models import Count, Q, Sum
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.cache import never_cache
@@ -70,39 +71,54 @@ class BusinessDashboardSummaryView(APIView):
             )
             summary["products"] = product_stats
 
+        # Commerce tables may be absent on a deployment that has not yet applied
+        # the commerce migrations. Keep the business workspace and product
+        # management APIs available while surfacing the migration requirement.
         if permissions["order.view"]:
-            orders = Order.objects.filter(business=business)
-            order_stats = orders.aggregate(
-                total=Count("id"),
-                awaiting_payment=Count(
-                    "id",
-                    filter=Q(status=Order.Status.PENDING_PAYMENT),
-                ),
-                processing=Count("id", filter=Q(status=Order.Status.PROCESSING)),
-                completed=Count("id", filter=Q(status=Order.Status.COMPLETED)),
-                completed_value=Sum(
-                    "grand_total",
-                    filter=Q(status=Order.Status.COMPLETED),
-                ),
-            )
-            order_stats["completed_value"] = str(order_stats["completed_value"] or 0)
-            summary["orders"] = order_stats
+            try:
+                orders = Order.objects.filter(business=business)
+                order_stats = orders.aggregate(
+                    total=Count("id"),
+                    awaiting_payment=Count(
+                        "id",
+                        filter=Q(status=Order.Status.PENDING_PAYMENT),
+                    ),
+                    processing=Count("id", filter=Q(status=Order.Status.PROCESSING)),
+                    completed=Count("id", filter=Q(status=Order.Status.COMPLETED)),
+                    completed_value=Sum(
+                        "grand_total",
+                        filter=Q(status=Order.Status.COMPLETED),
+                    ),
+                )
+                order_stats["completed_value"] = str(order_stats["completed_value"] or 0)
+                summary["orders"] = order_stats
+            except DatabaseError:
+                summary["orders"] = None
+                summary["warnings"] = [
+                    "Order statistics are unavailable. Apply pending commerce migrations."
+                ]
 
         if permissions["payment.verify"]:
-            submissions = OfflinePaymentSubmission.objects.filter(order__business=business)
-            summary["payments"] = submissions.aggregate(
-                awaiting_review=Count(
-                    "id",
-                    filter=Q(status=OfflinePaymentSubmission.Status.SUBMITTED),
-                ),
-                verified=Count(
-                    "id",
-                    filter=Q(status=OfflinePaymentSubmission.Status.VERIFIED),
-                ),
-                rejected=Count(
-                    "id",
-                    filter=Q(status=OfflinePaymentSubmission.Status.REJECTED),
-                ),
-            )
+            try:
+                submissions = OfflinePaymentSubmission.objects.filter(order__business=business)
+                summary["payments"] = submissions.aggregate(
+                    awaiting_review=Count(
+                        "id",
+                        filter=Q(status=OfflinePaymentSubmission.Status.SUBMITTED),
+                    ),
+                    verified=Count(
+                        "id",
+                        filter=Q(status=OfflinePaymentSubmission.Status.VERIFIED),
+                    ),
+                    rejected=Count(
+                        "id",
+                        filter=Q(status=OfflinePaymentSubmission.Status.REJECTED),
+                    ),
+                )
+            except DatabaseError:
+                summary["payments"] = None
+                summary.setdefault("warnings", []).append(
+                    "Payment statistics are unavailable. Apply pending commerce migrations."
+                )
 
         return Response(summary)
