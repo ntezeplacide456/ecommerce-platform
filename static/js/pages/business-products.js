@@ -15,7 +15,8 @@ if (root) {
   let access = { permissions: {}, business: {} };
   let categories = [];
   let editingId = null;
-  let activeVariantProduct = null;\n  let activeInventoryProduct = null;
+  let activeVariantProduct = null;
+  let activeInventoryProduct = null;
 
   const login = () => window.location.assign(`/login/?next=${encodeURIComponent(window.location.pathname)}`);
   const node = (tag, value, className) => { const el=document.createElement(tag); if(value!==undefined) el.textContent=value; if(className) el.className=className; return el; };
@@ -43,7 +44,8 @@ if (root) {
   $("[data-attribute-value-form]").addEventListener("submit",async(e)=>{e.preventDefault();const d=new FormData(e.currentTarget),out=$("[data-attribute-message]");try{await apiPost(endpoint(`attributes/${d.get("attribute_id")}/values/`),{value:d.get("value"),display_label:d.get("value")});e.currentTarget.reset();out.textContent="Attribute value added.";await loadAttributes();}catch(err){out.textContent=err.message||"Value could not be added."; }});
   const openInventory=(product)=>{activeInventoryProduct=product;$("[data-inventory-product-name]").textContent=`Stock · ${product.name}`;const panel=$("[data-inventory-panel]");panel.hidden=false;$("[data-inventory-message]").textContent="";panel.scrollIntoView({behavior:"smooth",block:"center"});};
   $("[data-inventory-form]").addEventListener("submit",async(e)=>{e.preventDefault();const d=new FormData(e.currentTarget),out=$("[data-inventory-message]");try{await apiPost(endpoint("inventory/initialize/"),{product_id:activeInventoryProduct.id,quantity_on_hand:d.get("quantity_on_hand"),reason:d.get("reason")});out.textContent="Initial stock saved.";e.currentTarget.reset();}catch(err){out.textContent=err.message||"Stock could not be saved. If inventory already exists, use the adjustment workflow."; }});
-\n  const loadPromotions=async()=>{try{const items=await apiGet(endpoint("promotions/"));const target=$("[data-promotion-list]");target.replaceChildren();for(const p of items){const row=node("div",undefined,"portal-product-row");row.append(node("strong",p.name),node("small",`${p.discount_type} ${p.discount_value} · ${p.status}`));target.append(row);}}catch{}};
+
+  const loadPromotions=async()=>{try{const items=await apiGet(endpoint("promotions/"));const target=$("[data-promotion-list]");target.replaceChildren();for(const p of items){const row=node("div",undefined,"portal-product-row");row.append(node("strong",p.name),node("small",`${p.discount_type} ${p.discount_value} · ${p.status}`));target.append(row);}}catch{}};
   $("[data-promotion-form]").addEventListener("submit",async(e)=>{e.preventDefault();const d=new FormData(e.currentTarget),out=$("[data-promotion-message]");const payload={name:d.get("name"),promotion_type:d.get("promotion_type"),discount_type:d.get("discount_type"),discount_value:d.get("discount_value"),starts_at:new Date(d.get("starts_at")).toISOString(),ends_at:new Date(d.get("ends_at")).toISOString()};try{await apiPost(endpoint("promotions/"),payload);e.currentTarget.reset();out.textContent="Promotion created as a draft.";await loadPromotions();}catch(err){out.textContent=err.message||"Promotion could not be created."; }});
   $("[data-logout]").addEventListener("click",()=>{sessionStorage.removeItem("access_token");sessionStorage.removeItem("refresh_token");sessionStorage.removeItem("user");window.location.assign("/login/");});
   load();
