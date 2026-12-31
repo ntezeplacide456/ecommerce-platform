@@ -34,6 +34,12 @@ if (root) {
     } catch (error) {
       message.textContent = error.message || "Could not load checkout details.";
       submit.disabled = true;
+      if (error.status === 401) {
+        const link = document.createElement("a");
+        link.href = `/login/?next=${encodeURIComponent(window.location.pathname)}`;
+        link.textContent = "Sign in to continue checkout";
+        message.append(" ", link);
+      }
     }
   }
 
