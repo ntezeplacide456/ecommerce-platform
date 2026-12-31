@@ -28,6 +28,7 @@ class BusinessListCreateView(GenericAPIView):
             Business.objects.filter(
                 memberships__user=request.user,
                 memberships__status="ACTIVE",
+                memberships__role__permissions__is_platform_permission=False,
             )
             .distinct()
             .order_by("-created_at")
