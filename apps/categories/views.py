@@ -39,18 +39,51 @@ class CategoryListCreateView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request, business_id):
-        business = _get_business(request.user, business_id, "category.view")
-        categories = Category.objects.filter(
-            Q(business=business) | Q(business__isnull=True)
-        ).order_by("sort_order", "name")
-        return Response([_serialize_category(item) for item in categories])
+        business = _get_business_for_user(request.user, business_id, "category.view")
+        categories = Category.objects.filter(business=business).order_by("sort_order", "name")
+        return Response([_serialize_category(c) for c in categories])
+
+    @transaction.atomic
+    def post(self, request, business_id):
+        business = _get_business_for_user(request.user, business_id, "category.create")
+        name = (request.data.get("name") or "").strip()
+        if not name:
+            return Response({"name": ["This field is required."]}, status=status.HTTP_400_BAD_REQUEST)
+
+        parent = None
+        parent_id = request.data.get("parent_id") or request.data.get("parent")
+        if parent_id:
+            parent = get_object_or_404(Category, pk=parent_id, business=business)
+
+        slug = (request.data.get("slug") or slugify(name) or "category")[:260]
+        publication_status = request.data.get(
+            "publication_status", Category.PublicationStatus.DRAFT
+        )
+        published_at = (
+            timezone.now()
+            if publication_status == Category.PublicationStatus.PUBLISHED
+            else None
+        )
+
+        category = Category.objects.create(
+            business=business,
+            parent=parent,
+            name=name,
+            slug=slug,
+            description=request.data.get("description", ""),
+            sort_order=int(request.data.get("sort_order", 0) or 0),
+            publication_status=publication_status,
+            visibility=request.data.get("visibility", Category.Visibility.PUBLIC),
+            published_at=published_at,
+        )
+        return Response(_serialize_category(category), status=status.HTTP_201_CREATED)
 
 
 class CategoryTreeView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request, business_id):
-        business = _get_business(request.user, business_id, "category.view")
+        business = _get_business_for_user(request.user, business_id, "category.view")
         categories = list(
             Category.objects.filter(Q(business=business) | Q(business__isnull=True))
             .select_related("parent")
@@ -71,15 +104,12 @@ class CategoryDetailView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request, business_id, category_id):
-        business = _get_business(request.user, business_id, "category.view")
-        category = get_object_or_404(
-            Category.objects.filter(Q(business=business) | Q(business__isnull=True)),
-            pk=category_id,
-        )
+        business = _get_business_for_user(request.user, business_id, "category.view")
+        category = get_object_or_404(Category, pk=category_id, business=business)
         return Response(_serialize_category(category))
 
     def patch(self, request, business_id, category_id):
-        business = _get_business(request.user, business_id, "category.update")
+        business = _get_business_for_user(request.user, business_id, "category.update")
         category = get_object_or_404(Category, pk=category_id, business=business)
         if "name" in request.data:
             category.name = str(request.data["name"]).strip()
@@ -110,7 +140,7 @@ class CategoryDetailView(APIView):
         return self.patch(request, business_id, category_id)
 
     def delete(self, request, business_id, category_id):
-        business = _get_business(request.user, business_id, "category.delete")
+        business = _get_business_for_user(request.user, business_id, "category.delete")
         category = get_object_or_404(Category, pk=category_id, business=business)
         category.delete()
         return Response(status=204)
