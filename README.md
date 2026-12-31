@@ -4,7 +4,7 @@ Production-oriented Django foundation for a modular, multi-business e-commerce p
 
 ## Phase
 
-Phase 2 adds tenant-scoped product catalog models and APIs, category hierarchy, attributes, variants, media initialization and processing, inventory adjustments, Redis catalog caching, idempotency, and Prometheus-compatible metrics. The business onboarding API has been restored and a first-pass cart/checkout/order foundation has been added. Payment processing, shipping/fulfillment, customer profiles, and full order status workflows remain out of scope and require dedicated implementation.
+Phase 2 adds tenant-scoped product catalog models and APIs, category hierarchy, attributes, variants, media initialization and processing, inventory adjustments, Redis catalog caching, idempotency, and Prometheus-compatible metrics. The business onboarding API has been restored and a first-pass cart/checkout/order foundation has been added. Online payment gateways are intentionally not used. Offline mobile-money and MoMo Pay instructions, customer payment-reference submissions, and business verification APIs are implemented, with initial business payment-settings and customer payment screens. Shipping/fulfillment, customer profiles, full order status workflows, and a business payment-review screen remain outstanding.
 
 ## Technology stack
 
