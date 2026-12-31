@@ -111,6 +111,15 @@ def get_user_access_payload(user):
     else:
         destination = "/account/profile/"
 
+    platform_capabilities = sorted(
+        set(
+            Permission.objects.filter(
+                platform_roles__users=user,
+                is_platform_permission=True,
+            ).values_list("code", flat=True)
+        )
+    )
+
     return {
         "businesses": businesses,
         "platform_capabilities": platform_capabilities,
