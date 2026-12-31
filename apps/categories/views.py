@@ -189,13 +189,13 @@ class CategoryListCreateView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request, business_id):
-        business = _get_business_for_user(request.user, business_id, "categories.view")
+        business = _get_business_for_user(request.user, business_id, "category.view")
         categories = Category.objects.filter(business=business).order_by("sort_order", "name")
         return Response([_serialize_category(c) for c in categories])
 
     @transaction.atomic
     def post(self, request, business_id):
-        business = _get_business_for_user(request.user, business_id, "categories.manage")
+        business = _get_business_for_user(request.user, business_id, "category.create")
         name = (request.data.get("name") or "").strip()
         if not name:
             return Response({"name": ["This field is required."]}, status=status.HTTP_400_BAD_REQUEST)
@@ -233,7 +233,7 @@ class CategoryTreeView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request, business_id):
-        business = _get_business_for_user(request.user, business_id, "categories.view")
+        business = _get_business_for_user(request.user, business_id, "category.view")
         categories = list(
             Category.objects.filter(business=business).order_by("sort_order", "name")
         )
@@ -252,13 +252,13 @@ class CategoryDetailView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request, business_id, category_id):
-        business = _get_business_for_user(request.user, business_id, "categories.view")
+        business = _get_business_for_user(request.user, business_id, "category.view")
         category = get_object_or_404(Category, pk=category_id, business=business)
         return Response(_serialize_category(category))
 
     @transaction.atomic
     def patch(self, request, business_id, category_id):
-        business = _get_business_for_user(request.user, business_id, "categories.manage")
+        business = _get_business_for_user(request.user, business_id, "category.update")
         category = get_object_or_404(Category, pk=category_id, business=business)
 
         if "name" in request.data and request.data["name"]:
@@ -294,7 +294,7 @@ class CategoryDetailView(APIView):
 
     @transaction.atomic
     def delete(self, request, business_id, category_id):
-        business = _get_business_for_user(request.user, business_id, "categories.manage")
+        business = _get_business_for_user(request.user, business_id, "category.delete")
         category = get_object_or_404(Category, pk=category_id, business=business)
         category.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
