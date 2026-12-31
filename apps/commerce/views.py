@@ -187,6 +187,10 @@ class SubmitOfflinePaymentView(APIView):
         serializer.is_valid(raise_exception=True)
         method = get_object_or_404(OfflinePaymentMethod, pk=serializer.validated_data["payment_method"].id, business=order.business, is_active=True)
         amount = serializer.validated_data.get("amount")
+        if method.scope == OfflinePaymentMethod.Scope.PRODUCT and order.items.count() != 1:
+            raise ValidationError({"payment_method": "Product-specific payment codes can only be used for single-product orders. Configure a business-level method for multi-product orders."})
+        if method.scope == OfflinePaymentMethod.Scope.PRODUCT and not order.items.filter(product_id=method.product_id).exists():
+            raise ValidationError({"payment_method": "This product payment method does not belong to this order."})
         if amount != order.grand_total:
             raise ValidationError({"amount": "Submitted amount must equal the order total."})
         if not order.items.filter(product__in=Product.objects.filter(pk=method.product_id)).exists() and method.scope == OfflinePaymentMethod.Scope.PRODUCT:
