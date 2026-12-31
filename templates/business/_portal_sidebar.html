@@ -10,15 +10,15 @@
   </a>
   <p class="business-nav__label">OPERATIONS</p>
   <nav class="business-nav">
-    <a class="business-nav__link {% if active_nav == 'overview' %}is-active{% endif %}" href="/businesses/{{ business_id }}/manage/" data-permission="business.view"><span class="business-nav__icon">▦</span>Overview</a>
-    <a class="business-nav__link {% if active_nav == 'products' %}is-active{% endif %}" href="/businesses/{{ business_id }}/manage/products/" data-permission="product.view"><span class="business-nav__icon">◇</span>Products</a>
-    <a class="business-nav__link {% if active_nav == 'orders' %}is-active{% endif %}" href="/businesses/{{ business_id }}/manage/orders/" data-permission="order.view"><span class="business-nav__icon">▤</span>Orders</a>
-    <a class="business-nav__link {% if active_nav == 'payments' %}is-active{% endif %}" href="/businesses/{{ business_id }}/manage/payments/" data-permission-any="payment.manage,payment.verify"><span class="business-nav__icon">◎</span>Payments</a>
+    <a class="business-nav__link {% if active_nav == 'overview' %}is-active{% endif %}" href="/businesses/{{ business_id }}/manage/" data-permission="business.view" hidden><span class="business-nav__icon">▦</span>Overview</a>
+    <a class="business-nav__link {% if active_nav == 'products' %}is-active{% endif %}" href="/businesses/{{ business_id }}/manage/products/" data-permission="product.view" hidden><span class="business-nav__icon">◇</span>Products</a>
+    <a class="business-nav__link {% if active_nav == 'orders' %}is-active{% endif %}" href="/businesses/{{ business_id }}/manage/orders/" data-permission="order.view" hidden><span class="business-nav__icon">▤</span>Orders</a>
+    <a class="business-nav__link {% if active_nav == 'payments' %}is-active{% endif %}" href="/businesses/{{ business_id }}/manage/payments/" data-permission-any="payment.manage,payment.verify" hidden><span class="business-nav__icon">◎</span>Payments</a>
   </nav>
   <p class="business-nav__label business-nav__label--spaced">BUSINESS</p>
   <nav class="business-nav">
-    <a class="business-nav__link {% if active_nav == 'team' %}is-active{% endif %}" href="/businesses/{{ business_id }}/manage/team/" data-permission="member.view"><span class="business-nav__icon">♙</span>Team & access</a>
-    <a class="business-nav__link {% if active_nav == 'profile' %}is-active{% endif %}" href="/businesses/{{ business_id }}/manage/profile/" data-permission-any="business.view,business.update"><span class="business-nav__icon">⌂</span>Business profile</a>
+    <a class="business-nav__link {% if active_nav == 'team' %}is-active{% endif %}" href="/businesses/{{ business_id }}/manage/team/" data-permission="member.view" hidden><span class="business-nav__icon">♙</span>Team & access</a>
+    <a class="business-nav__link {% if active_nav == 'profile' %}is-active{% endif %}" href="/businesses/{{ business_id }}/manage/profile/" data-permission-any="business.view,business.update" hidden><span class="business-nav__icon">⌂</span>Business profile</a>
   </nav>
   <div class="business-sidebar__bottom">
     <a class="business-store-link" href="/businesses/{{ business_id }}/"><span>↗</span> View public storefront</a>
