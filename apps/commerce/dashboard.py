@@ -5,7 +5,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.authorization.services import has_business_permission
+from apps.authorization.services import get_business_permissions
 from apps.businesses.models import Business
 from apps.commerce.models import OfflinePaymentSubmission, Order
 from apps.products.models import Product
@@ -37,10 +37,8 @@ PANEL_PERMISSIONS = (
 
 
 def business_panel_permissions(user, business):
-    return {
-        code: has_business_permission(user, business, code)
-        for code in PANEL_PERMISSIONS
-    }
+    granted = get_business_permissions(user, business)
+    return {code: code in granted for code in PANEL_PERMISSIONS}
 
 
 def business_panel_page(request, business_id):
