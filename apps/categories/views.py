@@ -1,7 +1,11 @@
+from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
+from django.utils.text import slugify
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated
+from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -39,44 +43,11 @@ class CategoryListCreateView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request, business_id):
-        business = _get_business_for_user(request.user, business_id, "category.view")
+        business = _get_business(request.user, business_id, "category.view")
         categories = Category.objects.filter(business=business).order_by("sort_order", "name")
         return Response([_serialize_category(c) for c in categories])
 
-    @transaction.atomic
-    def post(self, request, business_id):
-        business = _get_business_for_user(request.user, business_id, "category.create")
-        name = (request.data.get("name") or "").strip()
-        if not name:
-            return Response({"name": ["This field is required."]}, status=status.HTTP_400_BAD_REQUEST)
 
-        parent = None
-        parent_id = request.data.get("parent_id") or request.data.get("parent")
-        if parent_id:
-            parent = get_object_or_404(Category, pk=parent_id, business=business)
-
-        slug = (request.data.get("slug") or slugify(name) or "category")[:260]
-        publication_status = request.data.get(
-            "publication_status", Category.PublicationStatus.DRAFT
-        )
-        published_at = (
-            timezone.now()
-            if publication_status == Category.PublicationStatus.PUBLISHED
-            else None
-        )
-
-        category = Category.objects.create(
-            business=business,
-            parent=parent,
-            name=name,
-            slug=slug,
-            description=request.data.get("description", ""),
-            sort_order=int(request.data.get("sort_order", 0) or 0),
-            publication_status=publication_status,
-            visibility=request.data.get("visibility", Category.Visibility.PUBLIC),
-            published_at=published_at,
-        )
-        return Response(_serialize_category(category), status=status.HTTP_201_CREATED)
 
 
 class CategoryTreeView(APIView):
