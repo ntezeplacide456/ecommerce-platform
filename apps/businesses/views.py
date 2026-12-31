@@ -55,7 +55,12 @@ class BusinessDetailView(APIView):
         return business
 
     def get(self, request, business_id):
-        business = self.get_business(request, business_id)
+        business = get_object_or_404(Business, pk=business_id)
+        if not (
+            has_business_permission(request.user, business, "business.view")
+            or has_business_permission(request.user, business, "business.update")
+        ):
+            raise PermissionDenied("You do not have permission to view this business.")
         return Response(BusinessSerializer(business).data)
 
     def patch(self, request, business_id):
