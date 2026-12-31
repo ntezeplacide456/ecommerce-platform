@@ -19,6 +19,11 @@ if (root) {
       render(data.carts || []);
     } catch (error) {
       groups.replaceChildren(node("p", error.message || "Could not load your cart.", "customer-feedback"));
+      if (error.status === 401) {
+        const link = node("a", "Sign in to view your cart", "btn btn--primary");
+        link.href = `/login/?next=${encodeURIComponent("/cart/")}`;
+        groups.append(link);
+      }
     }
   }
 
