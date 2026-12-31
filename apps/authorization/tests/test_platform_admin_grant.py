@@ -26,12 +26,12 @@ def test_permission_save_preserves_dotted_permission_code():
     from apps.authorization.models import Permission
 
     permission = Permission.objects.create(
-        code="business.view",
+        code="test.permission.view",
         name="View business",
         is_platform_permission=False,
     )
 
-    assert permission.code == "business.view"
+    assert permission.code == "test.permission.view"
 
 
 @pytest.mark.django_db
