@@ -42,6 +42,7 @@
 #                 for item in memberships
 #             ]
 #         )
+from django.shortcuts import render
 from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import serializers
 from rest_framework.permissions import IsAuthenticated
@@ -118,8 +119,6 @@ class AccountBusinessesView(APIView):
             for item in memberships
         ]
         return Response(data)
-
-from django.shortcuts import render
 
 
 def customer_profile_page(request):
