@@ -1,58 +1,606 @@
-import { apiGet, apiPost, apiPatch, apiDelete } from "../api/client.js";
-import { createProduct, listBusinessProducts, getBusinessProduct, updateProduct } from "../api/products.api.js";
+import { apiGet, apiPost, apiDelete } from "../api/client.js";
+import {
+  createProduct, listBusinessProducts, getBusinessProduct, updateProduct,
+} from "../api/products.api.js";
 
 const root = document.querySelector("[data-business-products]");
+
 if (root) {
   const businessId = root.dataset.businessId;
   const $ = (selector) => root.querySelector(selector);
-  const message = $("[data-products-message]");
-  const list = $("[data-products-list]");
-  const formPanel = $("[data-product-form-panel]");
-  const form = $("[data-product-form]");
-  const formMessage = $("[data-product-form-message]");
-  const toggleForm = $("[data-toggle-product-form]");
-  const saveButton = $("[data-save-product]");
+  const endpoint = (suffix) => `/businesses/${encodeURIComponent(businessId)}/`;
+  const node = (tag, value, className) => {
+    const element = document.createElement(tag);
+    if (value !== undefined) element.textContent = value;
+    if (className) element.className = className;
+    return element;
+  };
+  const setMessage = (selector, value) => {
+    const element = $(selector);
+    if (element) element.textContent = value || "";
+  };
+  const resetForm = (formElement) => {
+    if (formElement && typeof formElement.reset === "function") formElement.reset();
+  };
+  const login = () => window.location.assign(
+    `/login/?next=${encodeURIComponent(window.location.pathname)}`
+  );
+  const formatPrice = (value, currency = "RWF") =>
+    `${currency} ${new Intl.NumberFormat("en-RW", { maximumFractionDigits: 0 }).format(Number(value || 0))}`;
+  const flatten = (items, depth = 0) =>
+    items.flatMap((item) => [{ ...item, depth }, ...flatten(item.children || [], depth + 1)]);
+
   let access = { permissions: {}, business: {} };
+  let products = [];
   let categories = [];
+  let attributes = [];
   let editingId = null;
   let activeVariantProduct = null;
-  let activeInventoryProduct = null;
   let activeMediaProduct = null;
+  let activeInventoryProduct = null;
 
-  const login = () => window.location.assign(`/login/?next=${encodeURIComponent(window.location.pathname)}`);
-  const node = (tag, value, className) => { const el=document.createElement(tag); if(value!==undefined) el.textContent=value; if(className) el.className=className; return el; };
-  const esc = (value) => String(value ?? "");
-  const formatPrice = (value,currency="RWF") => `${currency} ${new Intl.NumberFormat("en-RW",{maximumFractionDigits:0}).format(Number(value||0))}`;
-  const endpoint = (suffix) => `/businesses/${encodeURIComponent(businessId)}/${suffix}`;
-  const flatten = (items,depth=0) => items.flatMap(item=>[{...item,depth},...flatten(item.children||[],depth+1)]);
-  const categoryTree = (items) => { const target=$("[data-category-tree]"), parent=$("#category-parent"), picker=$("[data-product-categories]"); target.replaceChildren(); parent.replaceChildren(new Option("Top-level category","")); picker.replaceChildren(); for(const item of flatten(items)){ const label=`${"— ".repeat(item.depth)}${item.name}`; target.append(node("div",label,"portal-category-item")); parent.add(new Option(label,item.id)); picker.add(new Option(label,item.id)); } };
-  const loadCategories = async () => { categories=await apiGet(endpoint("categories/tree/")); categoryTree(categories); };
-  const loadAttributes = async () => { try { const attrs=await apiGet(endpoint("attributes/")); const select=$("[data-variant-attributes]"), parent=$("#attribute-value-parent"), list=$("[data-attribute-list]"); select.replaceChildren();parent.replaceChildren();list.replaceChildren();for(const attr of attrs){parent.add(new Option(attr.name,attr.id));const values=await apiGet(endpoint(`attributes/${attr.id}/values/`));for(const value of values)select.add(new Option(`${attr.name}: ${value.display_label||value.value}`,value.id));const row=node("p",`${attr.name} · ${values.length} value(s)`,"portal-notice");list.append(row);} } catch(e) { if(e.status!==403) message.textContent=e.message||"Attributes could not be loaded."; } };
-  const render = (products) => { list.replaceChildren(); if(!products.length){ const empty=node("div",undefined,"portal-empty"); empty.append(node("h2","Your catalogue is ready"),node("p","Create a product and organise it into categories.")); list.append(empty); return; } for(const product of products){ const card=node("article",undefined,"portal-product-row"); const thumb=node("div","◇","portal-product-row__mark"); const details=node("div",undefined,"portal-product-row__details"); details.append(node("strong",product.name),node("small",`${product.sku||"No SKU"} · ${product.product_type||"SIMPLE"} · ${product.publication_status}`)); const actions=node("div",undefined,"portal-product-row__actions"); const edit=node("button","Edit","portal-button portal-button--quiet"); edit.type="button"; edit.addEventListener("click",()=>editProduct(product)); actions.append(edit); const media=node("button","Images","portal-button portal-button--quiet");media.type="button";media.addEventListener("click",()=>openMedia(product));actions.append(media);const stock=node("button","Stock","portal-button portal-button--quiet");stock.type="button";stock.addEventListener("click",()=>openInventory(product));actions.append(stock);if(product.product_type==="VARIABLE"){const variants=node("button","Variants","portal-button portal-button--quiet");variants.type="button";variants.addEventListener("click",()=>openVariants(product));actions.append(variants);} if(product.publication_status==="PUBLISHED"&&access.permissions["product.unpublish"]){const b=node("button","Unpublish","portal-button portal-button--quiet");b.type="button";b.addEventListener("click",()=>publication(product,"unpublish",b));actions.append(b);}else if(product.publication_status!=="ARCHIVED"&&access.permissions["product.publish"]){const b=node("button","Publish","portal-button portal-button--primary");b.type="button";b.addEventListener("click",()=>publication(product,"publish",b));actions.append(b);} if(product.publication_status!=="ARCHIVED"&&access.permissions["product.delete"]){const b=node("button","Archive","portal-text-link");b.type="button";b.addEventListener("click",()=>archive(product,b));actions.append(b);} card.append(thumb,details,node("strong",formatPrice(product.base_price,product.currency),"portal-product-row__price"),actions);list.append(card);} };
-  const load = async () => { if(!sessionStorage.getItem("access_token")) return login(); try { const [user,products]=await Promise.all([apiGet("/auth/me/"),listBusinessProducts(businessId)]); const business=(user.businesses||[]).find(x=>String(x.id)===String(businessId)); if(!business){window.location.assign(user.destination||"/access/");return;} access={business,permissions:Object.fromEntries((business.capabilities||[]).map(x=>[x,true]))}; try{access=await apiGet(endpoint("dashboard/"));}catch(e){if(e.status===401)return login();} toggleForm.hidden=access.permissions?.["product.create"]!==true; render(products); message.textContent=`${products.length} product${products.length===1?"":"s"} in this workspace.`; await loadCategories(); await loadAttributes(); await loadPromotions(); }catch(e){if(e.status===401)login();else if(e.status===403||e.status===404)window.location.assign(endpoint("manage/"));else message.textContent=e.message||"Catalogue could not be loaded."; } };
-  const openForm = () => { editingId=null;form.reset();formPanel.hidden=false;$("[data-product-form-title]").textContent="Add a product";saveButton.textContent="Save product";formMessage.textContent=""; };
-  const closeForm = () => {formPanel.hidden=true;form.reset();editingId=null;formMessage.textContent="";};
-  const editProduct = async (product) => { try{const item=await getBusinessProduct(businessId,product.id);editingId=item.id;for(const key of ["name","sku","base_price","brand","product_type","visibility","short_description","description","seo_title","seo_description"]){if(form.elements.namedItem(key))form.elements.namedItem(key).value=item[key]??"";} const ids=new Set(item.category_ids||[]);for(const option of $("#product-categories").options)option.selected=ids.has(option.value);formPanel.hidden=false;$("[data-product-form-title]").textContent="Edit product";saveButton.textContent="Save changes";formMessage.textContent="";formPanel.scrollIntoView({behavior:"smooth",block:"start"});}catch(e){message.textContent=e.message||"Product details could not be loaded."; } };
-  toggleForm.addEventListener("click",openForm);$("[data-cancel-product]").addEventListener("click",closeForm);
-  form.addEventListener("submit",async(e)=>{e.preventDefault();saveButton.disabled=true;saveButton.textContent="Saving…";formMessage.textContent="";const data=new FormData(form);const category_ids=[...$("#product-categories").selectedOptions].map(o=>o.value);const payload={name:String(data.get("name")).trim(),sku:String(data.get("sku")||"").trim(),base_price:String(data.get("base_price")),currency:"RWF",brand:String(data.get("brand")||"").trim(),product_type:data.get("product_type"),visibility:data.get("visibility"),short_description:String(data.get("short_description")||"").trim(),description:String(data.get("description")||"").trim(),seo_title:String(data.get("seo_title")||"").trim(),seo_description:String(data.get("seo_description")||"").trim(),category_ids};try{if(editingId)await updateProduct(businessId,editingId,payload);else await createProduct(businessId,payload);closeForm();await load();}catch(err){formMessage.textContent=err.message||"Product could not be saved.";}finally{saveButton.disabled=false;saveButton.textContent=editingId?"Save changes":"Save product";}});
-  $("[data-category-form]").addEventListener("submit",async(e)=>{e.preventDefault();const f=e.currentTarget,d=new FormData(f),out=$("[data-category-message]"),b=$("[data-save-category]");b.disabled=true;try{await apiPost(endpoint("categories/"),{name:d.get("name"),parent_id:d.get("parent_id")||null,description:d.get("description")||""});f.reset();out.textContent="Category created.";await loadCategories();}catch(err){out.textContent=err.message||"Category could not be created.";}finally{b.disabled=false;}});
-  const openVariants = async(product) => {activeVariantProduct=product;$("[data-variant-product-name]").textContent=`Variants · ${product.name}`;const panel=$("[data-variant-panel]");panel.hidden=false;await loadVariants();panel.scrollIntoView({behavior:"smooth",block:"start"});};
-  const loadVariants = async() => {if(!activeVariantProduct)return;const rows=await apiGet(endpoint(`products/${activeVariantProduct.id}/variants/`));const target=$("[data-variant-list]");target.replaceChildren();if(!rows.length)target.append(node("p","No variants yet.","portal-notice"));for(const item of rows){const row=node("div",undefined,"portal-product-row");const info=node("div",undefined,"portal-product-row__details");info.append(node("strong",item.sku),node("small",`Price: ${item.explicit_price??"Uses base price"} · Adjustment: ${item.price_adjustment}`));const del=node("button","Remove","portal-text-link");del.type="button";del.addEventListener("click",async()=>{if(confirm("Delete this variant?")){await apiDelete(endpoint(`products/${activeVariantProduct.id}/variants/${item.id}/`));await loadVariants();}});row.append(info,del);target.append(row);}};
-  $("[data-variant-form]").addEventListener("submit",async(e)=>{e.preventDefault();const d=new FormData(e.currentTarget),out=$("[data-variant-message]");try{await apiPost(endpoint(`products/${activeVariantProduct.id}/variants/`),{sku:d.get("sku"),barcode:d.get("barcode"),price_adjustment:d.get("price_adjustment")||"0",explicit_price:d.get("explicit_price")||null,attribute_value_ids:[...$("#variant-attributes").selectedOptions].map(o=>o.value)});e.currentTarget.reset();out.textContent="Variant added.";await loadVariants();}catch(err){out.textContent=err.message||"Variant could not be saved."; }});
-  const publication=async(product,action,b)=>{b.disabled=true;try{await apiPost(endpoint(`products/${product.id}/${action}/`),{});await load();}catch(e){b.disabled=false;message.textContent=e.message||"Publication update failed.";}};const archive=async(product,b)=>{if(!confirm(`Archive “${product.name}”?`))return;b.disabled=true;try{await apiPost(endpoint(`products/${product.id}/archive/`),{});await load();}catch(e){b.disabled=false;message.textContent=e.message||"Archive failed."; }};
+  const activateSection = (name) => {
+    root.querySelectorAll("[data-catalog-section]").forEach((section) => {
+      section.hidden = section.dataset.catalogSection !== name;
+    });
+    root.querySelectorAll("[data-catalog-nav]").forEach((link) => {
+      const active = link.dataset.catalogNav === name;
+      if (active) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    });
+    const heading = $("[data-catalog-nav][aria-current='page']");
+    if (heading) {
+      const title = heading.textContent.trim();
+      const pageTitle = $(".portal-intro h1");
+      if (pageTitle) pageTitle.textContent = title === "Products" ? "Product catalogue" : title;
+    }
+  };
 
-  $("[data-attribute-form]").addEventListener("submit",async(e)=>{e.preventDefault();const d=new FormData(e.currentTarget),out=$("[data-attribute-message]");try{await apiPost(endpoint("attributes/"),{name:d.get("name"),data_type:d.get("data_type"),is_variant_attribute:d.get("is_variant_attribute")==="on"});e.currentTarget.reset();out.textContent="Attribute created.";await loadAttributes();}catch(err){out.textContent=err.message||"Attribute could not be created."; }});
-  $("[data-attribute-value-form]").addEventListener("submit",async(e)=>{e.preventDefault();const d=new FormData(e.currentTarget),out=$("[data-attribute-message]");try{await apiPost(endpoint(`attributes/${d.get("attribute_id")}/values/`),{value:d.get("value"),display_label:d.get("value")});e.currentTarget.reset();out.textContent="Attribute value added.";await loadAttributes();}catch(err){out.textContent=err.message||"Value could not be added."; }});
+  root.querySelectorAll("[data-catalog-nav]").forEach((link) => {
+    link.addEventListener("click", (event) => {
+      event.preventDefault();
+      const section = link.dataset.catalogNav;
+      activateSection(section);
+      history.replaceState(null, "", `#${section}`);
+      if (section === "variants") loadVariants();
+      if (section === "media") loadMedia();
+      if (section === "promotions") loadPromotions();
+    });
+  });
 
-  const openMedia=async(product)=>{activeMediaProduct=product;$("[data-media-product-name]").textContent=`Images · ${product.name}`;const panel=$("[data-media-panel]");panel.hidden=false;$("[data-media-message]").textContent="";await loadMedia();panel.scrollIntoView({behavior:"smooth",block:"center"});};
-  const loadMedia=async()=>{if(!activeMediaProduct)return;try{const items=await apiGet(endpoint(`products/${activeMediaProduct.id}/media/`));const target=$("[data-media-list]");target.replaceChildren();for(const item of items){const card=node("div",undefined,"portal-media-card");const img=document.createElement("img");img.src=item.url;img.alt=item.alt_text||activeMediaProduct.name;const meta=node("small",item.is_primary?"Primary image":"Product image");const del=node("button","Remove image","portal-text-link");del.type="button";del.addEventListener("click",async()=>{if(confirm("Remove this image?")){await apiDelete(endpoint(`products/${activeMediaProduct.id}/media/${item.id}/`));await loadMedia();}});card.append(img,meta,del);target.append(card);}}catch(err){$("[data-media-message]").textContent=err.message||"Images could not be loaded."; }};
-  $("[data-media-form]").addEventListener("submit",async(e)=>{e.preventDefault();const data=new FormData(e.currentTarget),out=$("[data-media-message]");try{await apiPost(endpoint(`products/${activeMediaProduct.id}/media/upload/`),data);e.currentTarget.reset();out.textContent="Image uploaded.";await loadMedia();}catch(err){out.textContent=err.message||"Image upload failed."; }});
+  const renderCategoryTree = (tree) => {
+    const target = $("[data-category-tree]");
+    const picker = $("[data-product-categories]");
+    if (target) target.replaceChildren();
+    if (picker) picker.replaceChildren();
+    const rows = flatten(tree);
+    if (!rows.length && target) {
+      target.append(node("p", "No platform categories are available yet. Contact Platform Admin.", "portal-notice"));
+    }
+    for (const item of rows) {
+      const label = `${"— ".repeat(item.depth)}${item.name}`;
+      if (target) target.append(node("div", label, "portal-category-item"));
+      if (picker) picker.add(new Option(label, item.id));
+    }
+  };
 
-  const openInventory=(product)=>{activeInventoryProduct=product;$("[data-inventory-product-name]").textContent=`Stock · ${product.name}`;const panel=$("[data-inventory-panel]");panel.hidden=false;$("[data-inventory-message]").textContent="";panel.scrollIntoView({behavior:"smooth",block:"center"});};
-  $("[data-inventory-form]").addEventListener("submit",async(e)=>{e.preventDefault();const d=new FormData(e.currentTarget),out=$("[data-inventory-message]");try{await apiPost(endpoint("inventory/initialize/"),{product_id:activeInventoryProduct.id,quantity_on_hand:d.get("quantity_on_hand"),reason:d.get("reason")});out.textContent="Initial stock saved.";e.currentTarget.reset();}catch(err){out.textContent=err.message||"Stock could not be saved. If inventory already exists, use the adjustment workflow."; }});
+  const loadCategories = async () => {
+    categories = await apiGet(endpoint("categories/tree/"));
+    renderCategoryTree(categories);
+  };
 
-  const loadPromotions=async()=>{try{const items=await apiGet(endpoint("promotions/"));const target=$("[data-promotion-list]");target.replaceChildren();for(const p of items){const row=node("div",undefined,"portal-product-row");row.append(node("strong",p.name),node("small",`${p.discount_type} ${p.discount_value} · ${p.status}`));target.append(row);}}catch{}};
-  $("[data-promotion-form]").addEventListener("submit",async(e)=>{e.preventDefault();const d=new FormData(e.currentTarget),out=$("[data-promotion-message]");const payload={name:d.get("name"),promotion_type:d.get("promotion_type"),discount_type:d.get("discount_type"),discount_value:d.get("discount_value"),starts_at:new Date(d.get("starts_at")).toISOString(),ends_at:new Date(d.get("ends_at")).toISOString()};try{await apiPost(endpoint("promotions/"),payload);e.currentTarget.reset();out.textContent="Promotion created as a draft.";await loadPromotions();}catch(err){out.textContent=err.message||"Promotion could not be created."; }});
-  $("[data-logout]").addEventListener("click",()=>{sessionStorage.removeItem("access_token");sessionStorage.removeItem("refresh_token");sessionStorage.removeItem("user");window.location.assign("/login/");});
+  const fillProductPickers = () => {
+    const variableProducts = products.filter((product) => product.product_type === "VARIABLE");
+    const picker = $("[data-variant-product-picker]");
+    const mediaPicker = $("[data-media-product-picker]");
+    const inventoryPicker = $("[data-inventory-product-picker]");
+    for (const select of [picker, mediaPicker, inventoryPicker]) {
+      if (!select) continue;
+      const previous = select.value;
+      select.replaceChildren();
+      const choices = select === picker ? variableProducts : products;
+      if (!choices.length) {
+        select.add(new Option("No eligible products", ""));
+        select.disabled = true;
+      } else {
+        select.disabled = false;
+        for (const product of choices) select.add(new Option(product.name, product.id));
+        if (choices.some((product) => product.id === previous)) select.value = previous;
+      }
+    }
+    if (picker && picker.value) {
+      activeVariantProduct = variableProducts.find((product) => product.id === picker.value) || null;
+    } else {
+      activeVariantProduct = variableProducts[0] || null;
+      if (picker && activeVariantProduct) picker.value = activeVariantProduct.id;
+    }
+    if (mediaPicker && mediaPicker.value) {
+      activeMediaProduct = products.find((product) => product.id === mediaPicker.value) || null;
+    } else {
+      activeMediaProduct = products[0] || null;
+      if (mediaPicker && activeMediaProduct) mediaPicker.value = activeMediaProduct.id;
+    }
+    if (inventoryPicker && inventoryPicker.value) {
+      activeInventoryProduct = products.find((product) => product.id === inventoryPicker.value) || null;
+    } else {
+      activeInventoryProduct = products[0] || null;
+      if (inventoryPicker && activeInventoryProduct) inventoryPicker.value = activeInventoryProduct.id;
+    }
+  };
+
+  const renderProducts = () => {
+    const target = $("[data-products-list]");
+    target.replaceChildren();
+    if (!products.length) {
+      const empty = node("div", undefined, "portal-empty");
+      empty.append(node("h2", "Your catalogue is ready"), node("p", "Create a product and organise it using the platform categories."));
+      target.append(empty);
+      return;
+    }
+    for (const product of products) {
+      const card = node("article", undefined, "portal-product-row");
+      const thumb = node("div", undefined, "portal-product-row__mark");
+      if (product.primary_image) {
+        const image = document.createElement("img");
+        image.src = product.primary_image;
+        image.alt = product.name;
+        thumb.replaceChildren(image);
+      } else {
+        thumb.textContent = "◇";
+      }
+      const details = node("div", undefined, "portal-product-row__details");
+      details.append(
+        node("strong", product.name),
+        node("small", `${product.sku || "SKU pending"} · ${product.product_type || "SIMPLE"} · ${product.publication_status}`),
+      );
+      const actions = node("div", undefined, "portal-product-row__actions");
+      const addAction = (label, callback, style = "portal-button portal-button--quiet") => {
+        const button = node("button", label, style);
+        button.type = "button";
+        button.addEventListener("click", callback);
+        actions.append(button);
+      };
+      addAction("Edit", () => editProduct(product));
+      addAction("Images", () => {
+        activeMediaProduct = product;
+        $("[data-media-product-picker]").value = product.id;
+        activateSection("media");
+        loadMedia();
+      });
+      addAction("Stock", () => {
+        activeInventoryProduct = product;
+        $("[data-inventory-product-picker]").value = product.id;
+        activateSection("inventory");
+      });
+      if (product.product_type === "VARIABLE") {
+        addAction("Variants", () => {
+          activeVariantProduct = product;
+          $("[data-variant-product-picker]").value = product.id;
+          activateSection("variants");
+          loadVariants();
+        });
+      }
+      if (product.publication_status === "PUBLISHED" && access.permissions["product.unpublish"]) {
+        addAction("Unpublish", () => publication(product, "unpublish"));
+      } else if (product.publication_status !== "ARCHIVED" && access.permissions["product.publish"]) {
+        addAction("Publish", () => publication(product, "publish"), "portal-button portal-button--primary");
+      }
+      if (product.publication_status !== "ARCHIVED" && access.permissions["product.delete"]) {
+        addAction("Archive", () => archive(product), "portal-text-link");
+      }
+      card.append(
+        thumb,
+        details,
+        node("strong", formatPrice(product.base_price, product.currency), "portal-product-row__price"),
+        actions,
+      );
+      target.append(card);
+    }
+  };
+
+  const openProductForm = () => {
+    editingId = null;
+    resetForm($("[data-product-form]"));
+    $("[data-product-form-panel]").hidden = false;
+    $("[data-product-form-title]").textContent = "Add a product";
+    $("[data-save-product]").textContent = "Save product";
+    setMessage("[data-product-form-message]", "");
+  };
+
+  const closeProductForm = () => {
+    $("[data-product-form-panel]").hidden = true;
+    resetForm($("[data-product-form]"));
+    editingId = null;
+    setMessage("[data-product-form-message]", "");
+  };
+
+  const editProduct = async (product) => {
+    try {
+      const item = await getBusinessProduct(businessId, product.id);
+      editingId = item.id;
+      const form = $("[data-product-form]");
+      for (const key of [
+        "name", "base_price", "brand", "product_type", "visibility",
+        "short_description", "description", "seo_title", "seo_description",
+      ]) {
+        if (form.elements.namedItem(key)) form.elements.namedItem(key).value = item[key] ?? "";
+      }
+      const selected = new Set(item.category_ids || []);
+      for (const option of $("[data-product-categories]").options) {
+        option.selected = selected.has(option.value);
+      }
+      $("[data-product-form-panel]").hidden = false;
+      $("[data-product-form-title]").textContent = "Edit product";
+      $("[data-save-product]").textContent = "Save changes";
+      setMessage("[data-product-form-message]", "");
+      activateSection("products");
+      $("[data-product-form-panel]").scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (error) {
+      setMessage("[data-products-message]", error.message || "Product details could not be loaded.");
+    }
+  };
+
+  const loadAttributes = async () => {
+    const valueSelect = $("[data-variant-attributes]");
+    const parentSelect = $("[data-attribute-value-form] select[name='attribute_id']");
+    const list = $("[data-attribute-list]");
+    valueSelect.replaceChildren();
+    parentSelect.replaceChildren();
+    list.replaceChildren();
+    try {
+      attributes = await apiGet(endpoint("attributes/"));
+      for (const attribute of attributes) {
+        parentSelect.add(new Option(attribute.name, attribute.id));
+        const values = await apiGet(endpoint(`attributes/${attribute.id}/values/`));
+        for (const value of values) {
+          valueSelect.add(new Option(`${attribute.name}: ${value.display_label || value.value}`, value.id));
+        }
+        const row = node("div", undefined, "portal-product-row");
+        row.append(node("strong", attribute.name), node("small", `${attribute.data_type} · ${values.length} value(s)`));
+        list.append(row);
+      }
+    } catch (error) {
+      if (error.status !== 403) setMessage("[data-attribute-message]", error.message || "Attributes could not be loaded.");
+    }
+  };
+
+  const loadVariants = async () => {
+    const target = $("[data-variant-list]");
+    target.replaceChildren();
+    if (!activeVariantProduct) {
+      target.append(node("p", "Select a variable product to manage its variants.", "portal-notice"));
+      return;
+    }
+    try {
+      const rows = await apiGet(endpoint(`products/${activeVariantProduct.id}/variants/`));
+      if (!rows.length) target.append(node("p", "No variants have been created for this product.", "portal-notice"));
+      for (const variant of rows) {
+        const row = node("div", undefined, "portal-product-row");
+        const info = node("div", undefined, "portal-product-row__details");
+        info.append(
+          node("strong", variant.sku),
+          node("small", `Price: ${variant.explicit_price ?? "Uses base price"} · Adjustment: ${variant.price_adjustment}`),
+        );
+        const remove = node("button", "Remove", "portal-text-link");
+        remove.type = "button";
+        remove.addEventListener("click", async () => {
+          if (!window.confirm("Delete this variant?")) return;
+          try {
+            await apiDelete(endpoint(`products/${activeVariantProduct.id}/variants/${variant.id}/`));
+            await loadVariants();
+          } catch (error) {
+            setMessage("[data-variant-message]", error.message || "Variant could not be removed.");
+          }
+        });
+        row.append(info, remove);
+        target.append(row);
+      }
+    } catch (error) {
+      setMessage("[data-variant-message]", error.message || "Variants could not be loaded.");
+    }
+  };
+
+  const loadMedia = async () => {
+    const target = $("[data-media-list]");
+    target.replaceChildren();
+    if (!activeMediaProduct) {
+      target.append(node("p", "Select a product to manage its images.", "portal-notice"));
+      return;
+    }
+    try {
+      const items = await apiGet(endpoint(`products/${activeMediaProduct.id}/media/`));
+      if (!items.length) target.append(node("p", "No images have been uploaded for this product.", "portal-notice"));
+      for (const item of items) {
+        const card = node("div", undefined, "portal-media-card");
+        const image = document.createElement("img");
+        image.src = item.url;
+        image.alt = item.alt_text || activeMediaProduct.name;
+        const remove = node("button", "Remove image", "portal-text-link");
+        remove.type = "button";
+        remove.addEventListener("click", async () => {
+          if (!window.confirm("Remove this image?")) return;
+          try {
+            await apiDelete(endpoint(`products/${activeMediaProduct.id}/media/${item.id}/`));
+            await loadMedia();
+          } catch (error) {
+            setMessage("[data-media-message]", error.message || "Image could not be removed.");
+          }
+        });
+        card.append(image, node("small", item.is_primary ? "Primary image" : "Product image"), remove);
+        target.append(card);
+      }
+    } catch (error) {
+      setMessage("[data-media-message]", error.message || "Images could not be loaded.");
+    }
+  };
+
+  const loadPromotions = async () => {
+    const target = $("[data-promotion-list]");
+    target.replaceChildren();
+    try {
+      const items = await apiGet(endpoint("promotions/"));
+      if (!items.length) target.append(node("p", "No promotions have been created yet.", "portal-notice"));
+      for (const promotion of items) {
+        const row = node("div", undefined, "portal-product-row");
+        row.append(
+          node("strong", promotion.name),
+          node("small", `${promotion.discount_type} ${promotion.discount_value} · ${promotion.status}`),
+        );
+        target.append(row);
+      }
+    } catch (error) {
+      setMessage("[data-promotion-message]", error.message || "Promotions could not be loaded.");
+    }
+  };
+
+  const publication = async (product, action) => {
+    try {
+      await apiPost(endpoint(`products/${product.id}/${action}/`), {});
+      await loadProducts();
+    } catch (error) {
+      setMessage("[data-products-message]", error.message || "Publication update failed.");
+    }
+  };
+
+  const archive = async (product) => {
+    if (!window.confirm(`Archive “${product.name}”? This will remove it from the active catalogue.`)) return;
+    try {
+      await apiPost(endpoint(`products/${product.id}/archive/`), {});
+      await loadProducts();
+    } catch (error) {
+      setMessage("[data-products-message]", error.message || "Product could not be archived.");
+    }
+  };
+
+  const loadProducts = async () => {
+    products = await listBusinessProducts(businessId);
+    renderProducts();
+    fillProductPickers();
+    setMessage("[data-products-message]", `${products.length} product${products.length === 1 ? "" : "s"} in this workspace.`);
+  };
+
+  const load = async () => {
+    if (!sessionStorage.getItem("access_token")) return login();
+    try {
+      const [user, productRows] = await Promise.all([
+        apiGet("/auth/me/"),
+        listBusinessProducts(businessId),
+      ]);
+      const business = (user.businesses || []).find((item) => String(item.id) === String(businessId));
+      if (!business) {
+        window.location.assign(user.destination || "/access/");
+        return;
+      }
+      access = {
+        business,
+        permissions: Object.fromEntries((business.capabilities || []).map((code) => [code, true])),
+      };
+      try {
+        access = await apiGet(endpoint("dashboard/"));
+      } catch (error) {
+        if (error.status === 401) return login();
+      }
+      products = productRows;
+      $("[data-toggle-product-form]").hidden = access.permissions?.["product.create"] !== true;
+      renderProducts();
+      fillProductPickers();
+      await Promise.all([loadCategories(), loadAttributes(), loadPromotions()]);
+      const initialSection = window.location.hash.slice(1);
+      const allowedSections = ["products", "categories", "variants", "attributes", "media", "inventory", "promotions"];
+      activateSection(allowedSections.includes(initialSection) ? initialSection : "products");
+      if (initialSection === "variants") await loadVariants();
+      if (initialSection === "media") await loadMedia();
+    } catch (error) {
+      if (error.status === 401) login();
+      else if (error.status === 403 || error.status === 404) {
+        window.location.assign(`/businesses/${businessId}/manage/`);
+      } else {
+        setMessage("[data-products-message]", error.message || "Catalogue could not be loaded.");
+      }
+    }
+  };
+
+  $("[data-toggle-product-form]").addEventListener("click", openProductForm);
+  $("[data-cancel-product]").addEventListener("click", closeProductForm);
+
+  $("[data-product-form]").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const formElement = event.currentTarget;
+    const button = $("[data-save-product]");
+    const data = new FormData(formElement);
+    const payload = {
+      name: String(data.get("name") || "").trim(),
+      base_price: String(data.get("base_price") || ""),
+      currency: "RWF",
+      brand: String(data.get("brand") || "").trim(),
+      product_type: data.get("product_type"),
+      visibility: data.get("visibility"),
+      short_description: String(data.get("short_description") || "").trim(),
+      description: String(data.get("description") || "").trim(),
+      seo_title: String(data.get("seo_title") || "").trim(),
+      seo_description: String(data.get("seo_description") || "").trim(),
+      category_ids: [...$("[data-product-categories]").selectedOptions].map((option) => option.value),
+    };
+    button.disabled = true;
+    button.textContent = "Saving…";
+    setMessage("[data-product-form-message]", "");
+    try {
+      if (editingId) await updateProduct(businessId, editingId, payload);
+      else await createProduct(businessId, payload);
+      closeProductForm();
+      await loadProducts();
+    } catch (error) {
+      setMessage("[data-product-form-message]", error.message || "Product could not be saved.");
+    } finally {
+      button.disabled = false;
+      button.textContent = editingId ? "Save changes" : "Save product";
+    }
+  });
+
+  $("[data-variant-product-picker]").addEventListener("change", async (event) => {
+    activeVariantProduct = products.find((product) => product.id === event.target.value) || null;
+    await loadVariants();
+  });
+
+  $("[data-variant-form]").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const formElement = event.currentTarget;
+    const data = new FormData(formElement);
+    if (!activeVariantProduct) {
+      setMessage("[data-variant-message]", "Select a variable product first.");
+      return;
+    }
+    try {
+      await apiPost(endpoint(`products/${activeVariantProduct.id}/variants/`), {
+        barcode: data.get("barcode") || "",
+        price_adjustment: data.get("price_adjustment") || "0",
+        explicit_price: data.get("explicit_price") || null,
+        attribute_value_ids: [...$("[data-variant-attributes]").selectedOptions].map((option) => option.value),
+      });
+      resetForm(formElement);
+      setMessage("[data-variant-message]", "Variant created. Its SKU was generated automatically.");
+      await loadVariants();
+    } catch (error) {
+      setMessage("[data-variant-message]", error.message || "Variant could not be created.");
+    }
+  });
+
+  $("[data-attribute-form]").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const formElement = event.currentTarget;
+    const data = new FormData(formElement);
+    try {
+      await apiPost(endpoint("attributes/"), {
+        name: data.get("name"),
+        data_type: data.get("data_type"),
+        is_variant_attribute: data.get("is_variant_attribute") === "on",
+      });
+      resetForm(formElement);
+      setMessage("[data-attribute-message]", "Attribute created.");
+      await loadAttributes();
+    } catch (error) {
+      setMessage("[data-attribute-message]", error.message || "Attribute could not be created.");
+    }
+  });
+
+  $("[data-attribute-value-form]").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const formElement = event.currentTarget;
+    const data = new FormData(formElement);
+    try {
+      await apiPost(endpoint(`attributes/${data.get("attribute_id")}/values/`), {
+        value: data.get("value"),
+        display_label: data.get("value"),
+      });
+      resetForm(formElement);
+      setMessage("[data-attribute-value-message]", "Attribute value added.");
+      await loadAttributes();
+    } catch (error) {
+      setMessage("[data-attribute-value-message]", error.message || "Attribute value could not be added.");
+    }
+  });
+
+  $("[data-media-product-picker]").addEventListener("change", async (event) => {
+    activeMediaProduct = products.find((product) => product.id === event.target.value) || null;
+    await loadMedia();
+  });
+
+  $("[data-media-form]").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const formElement = event.currentTarget;
+    if (!activeMediaProduct) {
+      setMessage("[data-media-message]", "Select a product first.");
+      return;
+    }
+    try {
+      await apiPost(endpoint(`products/${activeMediaProduct.id}/media/upload/`), new FormData(formElement));
+      resetForm(formElement);
+      setMessage("[data-media-message]", "Image uploaded successfully.");
+      await loadMedia();
+      await loadProducts();
+    } catch (error) {
+      setMessage("[data-media-message]", error.message || "Image upload failed.");
+    }
+  });
+
+  $("[data-inventory-product-picker]").addEventListener("change", (event) => {
+    activeInventoryProduct = products.find((product) => product.id === event.target.value) || null;
+  });
+
+  $("[data-inventory-form]").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const formElement = event.currentTarget;
+    const data = new FormData(formElement);
+    if (!activeInventoryProduct) {
+      setMessage("[data-inventory-message]", "Select a product first.");
+      return;
+    }
+    try {
+      await apiPost(endpoint("inventory/initialize/"), {
+        product_id: activeInventoryProduct.id,
+        quantity_on_hand: data.get("quantity_on_hand"),
+        reason: data.get("reason"),
+      });
+      resetForm(formElement);
+      setMessage("[data-inventory-message]", "Initial stock saved.");
+    } catch (error) {
+      setMessage("[data-inventory-message]", error.message || "Stock could not be saved. Existing stock must be adjusted, not re-initialised.");
+    }
+  });
+
+  $("[data-promotion-form]").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const formElement = event.currentTarget;
+    const data = new FormData(formElement);
+    const startsAt = new Date(data.get("starts_at"));
+    const endsAt = new Date(data.get("ends_at"));
+    if (Number.isNaN(startsAt.getTime()) || Number.isNaN(endsAt.getTime()) || startsAt >= endsAt) {
+      setMessage("[data-promotion-message]", "Choose a valid start and end time. The end must be after the start.");
+      return;
+    }
+    try {
+      await apiPost(endpoint("promotions/"), {
+        name: data.get("name"),
+        promotion_type: data.get("promotion_type"),
+        discount_type: data.get("discount_type"),
+        discount_value: data.get("discount_value"),
+        starts_at: startsAt.toISOString(),
+        ends_at: endsAt.toISOString(),
+      });
+      resetForm(formElement);
+      setMessage("[data-promotion-message]", "Promotion created as a draft.");
+      await loadPromotions();
+    } catch (error) {
+      setMessage("[data-promotion-message]", error.message || "Promotion could not be created.");
+    }
+  });
+
+  $("[data-logout]").addEventListener("click", () => {
+    sessionStorage.removeItem("access_token");
+    sessionStorage.removeItem("refresh_token");
+    sessionStorage.removeItem("user");
+    window.location.assign("/login/");
+  });
+
   load();
 }
