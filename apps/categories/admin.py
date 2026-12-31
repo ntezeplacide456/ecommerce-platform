@@ -6,7 +6,12 @@ from .models import Category
 @admin.register(Category)
 class CategoryAdmin(admin.ModelAdmin):
     list_display = (
-        "name", "slug", "parent", "publication_status", "visibility", "sort_order",
+        "name",
+        "slug",
+        "parent",
+        "publication_status",
+        "visibility",
+        "sort_order",
     )
     list_filter = ("publication_status", "visibility")
     search_fields = ("name", "slug", "description")
