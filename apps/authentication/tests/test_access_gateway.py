@@ -131,3 +131,35 @@ def test_django_superuser_is_routed_to_platform_operations():
 
     assert response.status_code == 200
     assert response.data["user"]["destination"] == "/platform/"
+
+@pytest.mark.django_db
+def test_multiple_business_memberships_route_to_workspace_selector():
+    call_command("seed_permissions")
+    user = User.objects.create_user(
+        email="multi-business@example.com",
+        password="StrongPassword123!",
+        email_verified=True,
+    )
+    for name, email in [
+        ("First Workspace", "first@example.com"),
+        ("Second Workspace", "second@example.com"),
+    ]:
+        register_business(
+            user=user,
+            data={
+                "name": name,
+                "contact_email": email,
+                "country": "Rwanda",
+                "city": "Kigali",
+            },
+        )
+
+    response = APIClient().post(
+        "/api/v1/auth/login/",
+        {"email": user.email, "password": "StrongPassword123!"},
+        format="json",
+    )
+
+    assert response.status_code == 200
+    assert response.data["user"]["destination"] == "/workspace/"
+    assert len(response.data["user"]["businesses"]) == 2
