@@ -38,14 +38,25 @@ export async function apiRequest(path, { method = "GET", params, body, signal, h
   const requestHeaders = { Accept: "application/json", ...headers };
   const token = accessToken();
   if (token) requestHeaders.Authorization = `Bearer ${token}`;
+
   let payload;
   if (body !== undefined) {
-    requestHeaders["Content-Type"] = "application/json";
-    payload = JSON.stringify(body);
+    const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
+    if (isFormData) {
+      // Let the browser set multipart/form-data and its boundary.
+      delete requestHeaders["Content-Type"];
+      payload = body;
+    } else {
+      requestHeaders["Content-Type"] = "application/json";
+      payload = JSON.stringify(body);
+    }
   }
+
   let response;
   try {
-    response = await fetch(url, { method, headers: requestHeaders, body: payload, signal, credentials: "same-origin" });
+    response = await fetch(url, {
+      method, headers: requestHeaders, body: payload, signal, credentials: "same-origin",
+    });
   } catch (error) {
     if (error.name === "AbortError") throw error;
     throw new ApiError("Network error. Check your connection.", { url: url.toString() });
@@ -61,7 +72,9 @@ export async function apiRequest(path, { method = "GET", params, body, signal, h
     }
   }
   if (!response.ok) {
-    throw new ApiError(messageFrom(data, response.status), { status: response.status, body: data, url: url.toString(), requestId });
+    throw new ApiError(messageFrom(data, response.status), {
+      status: response.status, body: data, url: url.toString(), requestId,
+    });
   }
   return data;
 }
