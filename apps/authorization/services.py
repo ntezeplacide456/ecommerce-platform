@@ -49,46 +49,42 @@ def has_platform_permission(user, permission_code):
 
 
 def get_user_access_payload(user):
-    """Return platform permissions and each active business membership's access."""
+    """Return permitted destinations without disclosing internal role names."""
     from apps.authorization.models import PlatformRole
 
-    platform_roles = PlatformRole.objects.filter(users=user).prefetch_related("permissions")
-    platform_permission_codes = {
-        permission.code
-        for role in platform_roles
-        for permission in role.permissions.all()
-    }
+    has_platform_access = PlatformRole.objects.filter(
+        users=user,
+        permissions__is_platform_permission=True,
+    ).exists()
 
-    memberships = (
-        BusinessMembership.objects.filter(user=user, status=BusinessMembership.Status.ACTIVE)
-        .select_related("business", "role")
-        .prefetch_related("role__permissions")
+    memberships = list(
+        BusinessMembership.objects.filter(
+            user=user,
+            status=BusinessMembership.Status.ACTIVE,
+        )
+        .select_related("business")
+        .order_by("created_at")
     )
-    businesses = []
-    for membership in memberships:
-        role = membership.role
-        valid_role = role is not None and role.business_id == membership.business_id
-        permissions = (
-            [
-                permission
-                for permission in role.permissions.all()
-                if not permission.is_platform_permission
-            ]
-            if valid_role
-            else []
-        )
-        businesses.append(
-            {
-                "id": str(membership.business_id),
-                "name": membership.business.name,
-                "slug": membership.business.slug,
-                "roles": [role.name] if valid_role else [],
-                "permissions": sorted({permission.code for permission in permissions}),
-                "membership_status": membership.status,
-            }
-        )
+    businesses = [
+        {
+            "id": str(membership.business_id),
+            "name": membership.business.name,
+            "slug": membership.business.slug,
+            "membership_status": membership.status,
+        }
+        for membership in memberships
+    ]
+
+    if has_platform_access:
+        destination = "/platform/"
+    elif len(businesses) == 1:
+        destination = f"/businesses/{businesses[0]['id']}/manage/"
+    elif len(businesses) > 1:
+        destination = "/workspace/"
+    else:
+        destination = "/account/profile/"
+
     return {
-        "is_platform_admin": bool(platform_permission_codes),
-        "platform_permissions": sorted(platform_permission_codes),
         "businesses": businesses,
+        "destination": destination,
     }
