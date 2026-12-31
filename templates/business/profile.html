@@ -16,7 +16,8 @@
       <p class="portal-form-message" data-profile-message role="status" aria-live="polite"></p>
       <div class="portal-form-actions"><a class="portal-text-link" href="/businesses/{{ business_id }}/manage/">Cancel</a><button class="portal-button portal-button--primary" type="submit" data-profile-submit>Save changes</button></div>
     </form>
-  </section>
-</main>
+    </div>
+  </main>
+</div>
 {% endblock %}
-{% block extra_js %}<script type="module" src="{% static 'js/pages/business-profile.js' %}"></script>{% endblock %}
+{% block extra_js %}<script type="module" src="{% static 'js/pages/business-portal.js' %}"></script><script type="module" src="{% static 'js/pages/business-profile.js' %}"></script>{% endblock %}
