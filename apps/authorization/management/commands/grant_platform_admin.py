@@ -30,6 +30,4 @@ class Command(BaseCommand):
             legacy_role.delete()
 
         role.users.add(user)
-        self.stdout.write(
-            self.style.SUCCESS(f"Granted platform access to {user.email}.")
-        )
+        self.stdout.write(self.style.SUCCESS(f"Granted platform access to {user.email}."))
