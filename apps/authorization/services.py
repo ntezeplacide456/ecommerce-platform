@@ -1,5 +1,7 @@
 from django.core.cache import cache
 
+from apps.authorization.models import Permission
+
 from apps.memberships.models import BusinessMembership
 
 
