@@ -301,3 +301,44 @@ class CartItemDetailView(APIView):
         cart = item.cart
         item.delete()
         return Response(CartSerializer(cart).data)
+
+
+class CustomerOrderDetailView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, order_id):
+        order = get_object_or_404(
+            Order.objects.prefetch_related("items", "payment_submissions"),
+            pk=order_id, customer=request.user,
+        )
+        data = OrderSerializer(order).data
+        data["payments"] = OfflinePaymentSubmissionSerializer(
+            order.payment_submissions.all(), many=True
+        ).data
+        return Response(data)
+
+
+@login_required
+def customer_cart_page(request):
+    return render(request, "commerce/cart.html")
+
+
+@login_required
+def customer_checkout_page(request, business_id):
+    business = get_object_or_404(
+        Business, pk=business_id,
+        approval_status=Business.ApprovalStatus.APPROVED,
+        publication_status=Business.PublicationStatus.PUBLISHED,
+    )
+    return render(request, "commerce/checkout.html", {"business": business})
+
+
+@login_required
+def customer_orders_page(request):
+    return render(request, "commerce/orders.html")
+
+
+@login_required
+def customer_order_tracking_page(request, order_id):
+    order = get_object_or_404(Order, pk=order_id, customer=request.user)
+    return render(request, "commerce/order-tracking.html", {"order": order})
