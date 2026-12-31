@@ -4,7 +4,7 @@
 {% block body_class %}business-workspace-page{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/business-panel.css' %}">{% endblock %}
 {% block body %}
-<div class="business-workspace" data-business-panel data-business-id="{{ business_id }}">
+<div class="business-workspace" data-business-portal data-business-panel data-business-id="{{ business_id }}">
   {% include "business/_portal_sidebar.html" with active_nav="overview" %}
 
   <main class="business-main" id="main">
