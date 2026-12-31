@@ -59,7 +59,7 @@ jobs:
           ruff check .
           mapfile -t changed_python_files < <(git diff --name-only origin/main...HEAD -- '*.py')
           if (("${#changed_python_files[@]}" > 0)); then
-            ruff format --check "${changed_python_files[@]}"
+            ruff format --diff "${changed_python_files[@]}"
           else
             echo "No changed Python files to format-check."
           fi
