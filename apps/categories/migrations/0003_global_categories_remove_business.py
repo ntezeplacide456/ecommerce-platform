@@ -7,8 +7,8 @@ def make_categories_global(apps, schema_editor):
     ProductCategory = apps.get_model("products", "ProductCategory")
     canonical_by_slug = {}
 
-    categories = Category.objects.all().order_by("created_at", "id")
-    for category in categories.iterator():
+    categories = list(Category.objects.all().order_by("created_at", "id"))
+    for category in categories:
         base_slug = (category.slug or slugify(category.name) or "category")[:220]
         slug_key = base_slug.casefold()
         canonical = canonical_by_slug.get(slug_key)
@@ -23,7 +23,7 @@ def make_categories_global(apps, schema_editor):
         Category.objects.filter(parent_id=category.pk).update(parent_id=canonical.pk)
 
         links = ProductCategory.objects.filter(category_id=category.pk)
-        for link in links.iterator():
+        for link in list(links):
             existing = ProductCategory.objects.filter(
                 product_id=link.product_id,
                 category_id=canonical.pk,
