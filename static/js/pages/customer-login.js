@@ -6,7 +6,15 @@ if (form) {
   const submit = form.querySelector("[data-login-submit]");
   const params = new URLSearchParams(window.location.search);
   const requested = params.get("next") || "/account/profile/";
-  const next = requested.startsWith("/") && !requested.startsWith("//") ? requested : "/account/profile/";
+  let next = "/account/profile/";
+  try {
+    const destination = new URL(requested, window.location.origin);
+    if (destination.origin === window.location.origin) {
+      next = `${destination.pathname}${destination.search}${destination.hash}`;
+    }
+  } catch {
+    // Keep the safe account-profile fallback for malformed destinations.
+  }
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     submit.disabled = true; submit.textContent = "Signing in…"; message.textContent = "";
