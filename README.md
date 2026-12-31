@@ -4,7 +4,7 @@ Production-oriented Django foundation for a modular, multi-business e-commerce p
 
 ## Phase
 
-Phase 2 adds tenant-scoped product catalog models and APIs, category hierarchy, attributes, variants, media initialization and processing, inventory adjustments, Redis catalog caching, idempotency, and Prometheus-compatible metrics. Checkout and promotions remain out of scope.
+Phase 2 adds tenant-scoped product catalog models and APIs, category hierarchy, attributes, variants, media initialization and processing, inventory adjustments, Redis catalog caching, idempotency, and Prometheus-compatible metrics. The business onboarding API has been restored and a first-pass cart/checkout/order foundation has been added. Payment processing, shipping/fulfillment, customer profiles, and full order status workflows remain out of scope and require dedicated implementation.
 
 ## Technology stack
 
