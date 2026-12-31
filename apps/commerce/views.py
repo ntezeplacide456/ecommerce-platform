@@ -191,7 +191,7 @@ class BusinessOrderListView(APIView):
         orders = (
             Order.objects.filter(business=business)
             .prefetch_related("items", "payment_submissions")
-            .order_by("-created_at")
+            .order_by("-created_at")[:100]
         )
         return Response(OrderSerializer(orders, many=True).data)
 
