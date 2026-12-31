@@ -262,7 +262,6 @@ PRODUCT_CREATE_EXAMPLES = [
             "name": "Arabica Coffee Beans 1kg",
             "short_description": "Roasted Rwandan coffee",
             "description": "Single-origin specialty coffee",
-            "sku": "COF-1KG",
             "base_price": "18500.00",
             "currency": "RWF",
             "category_ids": [],
@@ -279,7 +278,6 @@ class BulkProductCreateEnvelopeSerializer(serializers.Serializer):
 class BulkProductUpdateItemSerializer(serializers.Serializer):
     id = serializers.UUIDField()
     name = serializers.CharField(required=False)
-    sku = serializers.CharField(required=False, allow_blank=True)
     short_description = serializers.CharField(required=False, allow_blank=True)
     description = serializers.CharField(required=False, allow_blank=True)
     brand = serializers.CharField(required=False, allow_blank=True)
@@ -421,7 +419,13 @@ class ProductPublicationView(GenericAPIView):
     )
     def post(self, request, business_id, product_id, action):
         business = get_object_or_404(Business, pk=business_id)
-        required_permission = "product.unpublish" if action == "unpublish" else "product.publish"
+        required_permission = {
+            "publish": "product.publish",
+            "unpublish": "product.unpublish",
+            "archive": "product.delete",
+        }.get(action)
+        if not required_permission:
+            raise ValidationError({"detail": "Unknown product action."})
         if not has_business_permission(request.user, business, required_permission):
             raise PermissionDenied("Not authorized to change product publication.")
         product = get_object_or_404(Product, pk=product_id, business=business)

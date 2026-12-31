@@ -1,6 +1,7 @@
 import uuid
 
 from django.db import models
+from django.utils.text import slugify
 
 
 class Category(models.Model):
@@ -13,8 +14,13 @@ class Category(models.Model):
         HIDDEN = "HIDDEN", "Hidden"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    # A null business marks a platform-wide category maintained by Platform Admin.
     business = models.ForeignKey(
-        "businesses.Business", on_delete=models.CASCADE, related_name="categories"
+        "businesses.Business",
+        on_delete=models.CASCADE,
+        related_name="categories",
+        null=True,
+        blank=True,
     )
     parent = models.ForeignKey(
         "self", on_delete=models.PROTECT, null=True, blank=True, related_name="children"
@@ -41,6 +47,11 @@ class Category(models.Model):
             models.UniqueConstraint(
                 fields=("business", "slug"), name="unique_category_slug_per_business"
             ),
+            models.UniqueConstraint(
+                fields=("slug",),
+                condition=models.Q(business__isnull=True),
+                name="unique_global_category_slug",
+            ),
         ]
         indexes = [
             models.Index(fields=("business", "parent"), name="category_business_parent_idx"),
@@ -49,3 +60,20 @@ class Category(models.Model):
             ),
         ]
         ordering = ("sort_order", "name")
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            base = slugify(self.name)[:220] or "category"
+            candidate = base
+            suffix = 2
+            queryset = Category.objects.filter(business_id=self.business_id, slug=candidate)
+            if self.pk:
+                queryset = queryset.exclude(pk=self.pk)
+            while queryset.exists():
+                candidate = f"{base}-{suffix}"
+                suffix += 1
+                queryset = Category.objects.filter(business_id=self.business_id, slug=candidate)
+                if self.pk:
+                    queryset = queryset.exclude(pk=self.pk)
+            self.slug = candidate
+        super().save(*args, **kwargs)

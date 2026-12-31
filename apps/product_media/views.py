@@ -14,19 +14,41 @@ from apps.businesses.models import Business
 from apps.products.models import Product
 
 from .models import ProductMedia
-from .tasks import process_product_media
 
 ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
 MAX_IMAGE_SIZE = 10 * 1024 * 1024
+
+
+def _media_payload(media):
+    return {
+        "id": str(media.id),
+        "url": media.url,
+        "alt_text": media.alt_text,
+        "caption": media.caption,
+        "is_primary": media.is_primary,
+        "sort_order": media.sort_order,
+        "processing_status": media.processing_status,
+    }
 
 
 class MediaUploadView(APIView):
     permission_classes = [IsAuthenticated]
     parser_classes = [MultiPartParser, FormParser]
 
-    def post(self, request, business_id, product_id):
+    def get_product(self, request, business_id, product_id):
         business = get_object_or_404(Business, pk=business_id)
         product = get_object_or_404(Product, pk=product_id, business=business)
+        return business, product
+
+    def get(self, request, business_id, product_id):
+        business, product = self.get_product(request, business_id, product_id)
+        if not has_business_permission(request.user, business, "media.view"):
+            raise PermissionDenied("Not authorized to view product media.")
+        media = ProductMedia.objects.filter(product=product).order_by("-is_primary", "sort_order", "created_at")
+        return Response([_media_payload(item) for item in media])
+
+    def post(self, request, business_id, product_id):
+        business, product = self.get_product(request, business_id, product_id)
         if not has_business_permission(request.user, business, "media.upload"):
             raise PermissionDenied("Not authorized to upload media.")
         uploaded = request.FILES.get("file")
@@ -37,32 +59,29 @@ class MediaUploadView(APIView):
             raise ValidationError({"file": "Only JPEG, PNG and WebP images are supported."})
         if uploaded.size > MAX_IMAGE_SIZE:
             raise ValidationError({"file": "Images must not exceed 10 MB."})
+
         key = f"business-media/{business.id}/{product.id}/{uuid.uuid4().hex}"
         saved_key = default_storage.save(key, uploaded)
         make_primary = str(request.data.get("is_primary", "")).lower() in {"1", "true", "on"}
-        with transaction.atomic():
-            if make_primary:
-                ProductMedia.objects.filter(product=product, is_primary=True).update(is_primary=False)
-            media = ProductMedia.objects.create(
-                product=product,
-                media_type=ProductMedia.MediaType.IMAGE,
-                storage_key=saved_key,
-                mime_type=mime_type,
-                file_size=uploaded.size,
-                alt_text=(request.data.get("alt_text") or "")[:300],
-                caption=(request.data.get("caption") or "")[:500],
-                is_primary=make_primary or not ProductMedia.objects.filter(product=product).exists(),
-                processing_status=ProductMedia.ProcessingStatus.READY,
-            )
-        return Response({
-            "id": str(media.id),
-            "url": media.url,
-            "storage_key": media.storage_key,
-            "alt_text": media.alt_text,
-            "caption": media.caption,
-            "is_primary": media.is_primary,
-            "processing_status": media.processing_status,
-        }, status=201)
+        try:
+            with transaction.atomic():
+                if make_primary:
+                    ProductMedia.objects.filter(product=product, is_primary=True).update(is_primary=False)
+                media = ProductMedia.objects.create(
+                    product=product,
+                    media_type=ProductMedia.MediaType.IMAGE,
+                    storage_key=saved_key,
+                    mime_type=mime_type,
+                    file_size=uploaded.size,
+                    alt_text=(request.data.get("alt_text") or "")[:300],
+                    caption=(request.data.get("caption") or "")[:500],
+                    is_primary=make_primary or not ProductMedia.objects.filter(product=product).exists(),
+                    processing_status=ProductMedia.ProcessingStatus.READY,
+                )
+        except Exception:
+            default_storage.delete(saved_key)
+            raise
+        return Response(_media_payload(media), status=201)
 
 
 class MediaDetailView(APIView):
