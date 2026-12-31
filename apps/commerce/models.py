@@ -214,6 +214,7 @@ class OfflinePaymentSubmission(models.Model):
         ]
         indexes = [
             models.Index(
-                fields=("order", "status"), name="offline_payment_order_status_idx"
+                fields=("order", "status"), name="off_pay_order_status_idx"
             )
         ]
+# off_pay_order_status_idx

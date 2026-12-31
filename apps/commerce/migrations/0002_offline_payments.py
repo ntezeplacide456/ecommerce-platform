@@ -52,5 +52,5 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(model_name="offlinepaymentmethod", constraint=models.CheckConstraint(condition=Q(scope="BUSINESS", product__isnull=True) | Q(scope="PRODUCT", product__isnull=False), name="offline_payment_scope_product_consistent")),
         migrations.AddConstraint(model_name="offlinepaymentsubmission", constraint=models.UniqueConstraint(fields=("order", "transaction_reference"), name="unique_order_payment_reference")),
-        migrations.AddIndex(model_name="offlinepaymentsubmission", index=models.Index(fields=["order", "status"], name="offline_payment_order_status_idx")),
+        migrations.AddIndex(model_name="offlinepaymentsubmission", index=models.Index(fields=["order", "status"], name="off_pay_order_status_idx")),
     ]
