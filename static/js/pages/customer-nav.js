@@ -1,3 +1,9 @@
+const guestNav = document.querySelector("[data-guest-nav]");
+const accountNav = document.querySelector("[data-authenticated-nav]");
+const authenticated = Boolean(sessionStorage.getItem("access_token"));
+if (guestNav) guestNav.hidden = authenticated;
+if (accountNav) accountNav.hidden = !authenticated;
+
 import { apiPost } from "../api/client.js";
 
 document.querySelectorAll("[data-customer-logout]").forEach((button) => {
