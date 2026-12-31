@@ -2,7 +2,7 @@ import pytest
 from rest_framework.test import APIClient
 
 from apps.accounts.models import User
-from apps.authorization.models import Permission, PlatformRole
+from apps.authorization.models import PlatformRole
 from apps.businesses.services import register_business
 from django.core.management import call_command
 
@@ -68,16 +68,9 @@ def test_platform_access_has_priority_over_business_workspace():
         password="StrongPassword123!",
         email_verified=True,
     )
-    permission = Permission.objects.create(
-        code="platform.metrics.view",
-        name="View platform metrics",
-        is_platform_permission=True,
+    platform_role = PlatformRole.objects.get(
+        name=PlatformRole.Name.PLATFORM_ADMINISTRATOR
     )
-    platform_role = PlatformRole.objects.create(
-        name=PlatformRole.Name.PLATFORM_ADMINISTRATOR,
-        description="Test platform access",
-    )
-    platform_role.permissions.add(permission)
     platform_role.users.add(user)
 
     response = APIClient().post(
