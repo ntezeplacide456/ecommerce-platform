@@ -119,7 +119,6 @@ class AccountBusinessesView(APIView):
         ]
         return Response(data)
 
-from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
 
 
