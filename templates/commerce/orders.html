@@ -1,0 +1,11 @@
+{% extends "layouts/marketplace.html" %}
+{% load static %}
+{% block title %}Your orders — Gura Go{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/customer-workspace.css' %}">{% endblock %}
+{% block content %}
+<section class="container section customer-page" data-customer-orders>
+  <header class="customer-page__header"><div><p class="eyebrow">YOUR ACCOUNT</p><h1 class="h1">Your orders</h1><p class="text-muted">Follow purchases and payment updates from every business.</p></div><a class="btn btn--ghost" href="/account/profile/">My profile</a></header>
+  <div class="customer-order-list" data-order-list><div class="customer-loading">Loading your orders…</div></div>
+</section>
+{% endblock %}
+{% block extra_js %}<script type="module" src="{% static 'js/pages/customer-orders.js' %}"></script>{% endblock %}
