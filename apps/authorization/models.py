@@ -125,6 +125,20 @@ from django.db import IntegrityError, models, transaction
 from django.utils.text import slugify
 
 
+def _normalize_permission_code(raw_code: str, fallback_name: str = "") -> str:
+    source = (raw_code or "").strip()
+    if source:
+        parts = [
+            slugify(part)
+            for part in source.replace("-", ".").split(".")
+            if part.strip()
+        ]
+        normalized = ".".join(part for part in parts if part)
+    else:
+        normalized = slugify((fallback_name or "").strip()).replace("-", ".").strip(".")
+    return normalized[:100] or f"perm.{uuid.uuid4().hex[:12]}"
+
+
 def generate_unique_permission_code(
     raw_code: str = "",
     fallback_name: str = "",
@@ -132,8 +146,7 @@ def generate_unique_permission_code(
     exclude_pk=None,
     max_length: int = 100,
 ) -> str:
-    source = (raw_code or "").strip() or (fallback_name or "").strip()
-    base = slugify(source).replace("-", ".").strip(".")
+    base = _normalize_permission_code(raw_code, fallback_name)
     if not base:
         base = "perm"
     base = base[:80]
@@ -174,7 +187,7 @@ class Permission(models.Model):
         if not (self.code or "").strip() and not (self.name or "").strip():
             raise ValidationError({"code": "Provide a permission code or name."})
         if (self.code or "").strip():
-            self.code = slugify(self.code.strip()).replace("-", ".").strip(".")[: self.CODE_MAX_LENGTH]
+            self.code = _normalize_permission_code(self.code)[: self.CODE_MAX_LENGTH]
 
     def _next_candidate_code(self, base: str, attempt: int) -> str:
         if attempt == 0:
@@ -185,7 +198,7 @@ class Permission(models.Model):
     def save(self, *args, **kwargs):
         explicit_code = (self.code or "").strip()
         if explicit_code:
-            base = slugify(explicit_code).replace("-", ".").strip(".") or f"perm.{uuid.uuid4().hex[:8]}"
+            base = _normalize_permission_code(explicit_code)
             # Keep explicit code if it isn't already taken by another row; otherwise append suffix.
             qs = Permission.objects.filter(code=base[: self.CODE_MAX_LENGTH])
             if self.pk:
@@ -195,8 +208,7 @@ class Permission(models.Model):
                 return super().save(*args, **kwargs)
         else:
             base = (
-                slugify((self.name or "").strip()).replace("-", ".").strip(".")
-                or f"perm.{uuid.uuid4().hex[:8]}"
+                _normalize_permission_code("", self.name)
             )
 
         max_retries = 25
