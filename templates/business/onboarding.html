@@ -1,0 +1,29 @@
+{% extends "layouts/base.html" %}
+{% load static %}
+{% block title %}Create a business · Gura Go{% endblock %}
+{% block body_class %}portal-page{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/business-portal.css' %}">{% endblock %}
+{% block body %}
+<main class="portal-shell" data-business-onboarding>
+  <header class="portal-header"><a class="portal-brand" href="/workspace/"><span class="portal-brand__mark">G</span><span>Gura<span>Go</span><small>BUSINESS</small></span></a><a class="portal-text-link" href="/workspace/">Back to workspaces</a></header>
+  <section class="portal-content portal-content--narrow">
+    <div class="portal-stepper"><span class="is-current">01 <small>Business details</small></span><i></i><span>02 <small>Review</small></span><i></i><span>03 <small>Workspace</small></span></div>
+    <div class="portal-form-heading"><p class="portal-eyebrow">BUSINESS SETUP</p><h1>Let’s set up your business</h1><p>Enter the basic details. You can complete the profile and submit it for review from your workspace.</p></div>
+    <form class="portal-form" data-onboarding-form>
+      <div class="portal-field"><label for="business-name">Business name</label><input id="business-name" name="name" maxlength="200" required placeholder="e.g. Kigali Home Store"></div>
+      <div class="portal-field"><label for="business-description">What does your business do?</label><textarea id="business-description" name="description" maxlength="2000" rows="3" placeholder="A short description of your products or services"></textarea></div>
+      <div class="portal-form-grid">
+        <div class="portal-field"><label for="contact-email">Business email</label><input id="contact-email" name="contact_email" type="email" required autocomplete="email"></div>
+        <div class="portal-field"><label for="contact-phone">Business phone</label><input id="contact-phone" name="contact_phone" type="tel" maxlength="32" autocomplete="tel"></div>
+        <div class="portal-field"><label for="business-country">Country</label><input id="business-country" name="country" value="Rwanda" required></div>
+        <div class="portal-field"><label for="business-city">City / District</label><input id="business-city" name="city" required placeholder="Kigali"></div>
+      </div>
+      <div class="portal-field"><label for="business-address">Street address <span>Optional</span></label><input id="business-address" name="address" maxlength="255" placeholder="Street, building or area"></div>
+      <p class="portal-form-message" data-onboarding-message role="status" aria-live="polite"></p>
+      <div class="portal-form-actions"><a class="portal-text-link" href="/workspace/">Cancel</a><button class="portal-button portal-button--primary" type="submit" data-onboarding-submit>Create business <span>→</span></button></div>
+    </form>
+    <p class="portal-security-note">Your business information is only available to people with access to this business workspace.</p>
+  </section>
+</main>
+{% endblock %}
+{% block extra_js %}<script type="module" src="{% static 'js/pages/business-onboarding.js' %}"></script>{% endblock %}
