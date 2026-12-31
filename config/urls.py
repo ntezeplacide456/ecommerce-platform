@@ -25,7 +25,6 @@ from apps.businesses.pages import (
     access_gateway_page,
     business_onboarding_page,
     business_orders_page,
-    business_payment_reviews_page,
     business_products_page,
     business_profile_page,
     business_team_page,
@@ -118,16 +117,6 @@ urlpatterns += [
         "businesses/<uuid:business_id>/manage/orders/",
         business_orders_page,
         name="business-orders",
-    ),
-    path(
-        "businesses/<uuid:business_id>/manage/payment-reviews/",
-        business_payment_reviews_page,
-        name="business-payment-reviews",
-    ),
-    path(
-        "businesses/<uuid:business_id>/manage/team/",
-        business_team_page,
-        name="business-team",
     ),
     path("businesses/<uuid:business_id>/manage/", business_panel_page, name="business-panel"),
     path(

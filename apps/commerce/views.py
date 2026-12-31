@@ -190,6 +190,7 @@ class BusinessOrderListView(APIView):
             raise PermissionDenied("Not authorized to view business orders.")
         orders = (
             Order.objects.filter(business=business)
+            .select_related("business")
             .prefetch_related("items", "payment_submissions")
             .order_by("-created_at")[:100]
         )

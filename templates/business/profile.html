@@ -4,28 +4,19 @@
 {% block body_class %}business-workspace-page{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/business-panel.css' %}"><link rel="stylesheet" href="{% static 'css/pages/business-portal.css' %}">{% endblock %}
 {% block body %}
-<div class="business-workspace" data-business-portal data-business-profile data-business-id="{{ business_id }}">
-  {% include "business/_portal_sidebar.html" %}
-  <main class="business-main" id="main">
-    {% include "business/_portal_topbar.html" with page_title="Business profile" %}
-    <div class="business-content">
-      <section class="business-welcome"><div><p class="business-eyebrow">WORKSPACE SETTINGS</p><h1>Business profile</h1><p>Keep your business details accurate and up to date.</p></div></section>
-      <form class="portal-form" data-profile-form>
-        <div class="portal-field"><label for="profile-name">Business name</label><input id="profile-name" name="name" required maxlength="200"></div>
-        <div class="portal-field"><label for="profile-description">Description</label><textarea id="profile-description" name="description" rows="4" maxlength="2000"></textarea></div>
-        <div class="portal-form-grid">
-          <div class="portal-field"><label for="profile-email">Contact email</label><input id="profile-email" name="contact_email" type="email" required></div>
-          <div class="portal-field"><label for="profile-phone">Contact phone</label><input id="profile-phone" name="contact_phone" type="tel"></div>
-          <div class="portal-field"><label for="profile-country">Country</label><input id="profile-country" name="country" required></div>
-          <div class="portal-field"><label for="profile-city">City</label><input id="profile-city" name="city" required></div>
-        </div>
-        <div class="portal-field"><label for="profile-address">Address</label><input id="profile-address" name="address"></div>
-        <p class="portal-form-message" data-profile-message role="status" aria-live="polite"></p>
-        <div class="portal-form-actions"><a class="portal-text-link" href="/businesses/{{ business_id }}/manage/">Cancel</a><button class="portal-button portal-button--primary" type="submit" data-profile-submit>Save changes</button></div>
-      </form>
-      <p class="business-dashboard-error" data-portal-error role="status" aria-live="polite"></p>
-    </div>
-  </main>
-</div>
+<main id="main" class="portal-shell" data-business-profile data-business-id="{{ business_id }}">
+  <header class="portal-header"><a class="portal-brand" href="/businesses/{{ business_id }}/manage/"><span class="portal-brand__mark">G</span><span>Gura<span>Go</span><small>BUSINESS</small></span></a><a class="portal-text-link" href="/businesses/{{ business_id }}/manage/">Back to overview</a></header>
+  <section class="portal-content portal-content--narrow">
+    <div class="portal-form-heading"><p class="portal-eyebrow">WORKSPACE SETTINGS</p><h1>Business profile</h1><p>Keep your business details accurate and up to date.</p></div>
+    <form class="portal-form" data-profile-form>
+      <div class="portal-field"><label for="profile-name">Business name</label><input id="profile-name" name="name" required maxlength="200"></div>
+      <div class="portal-field"><label for="profile-description">Description</label><textarea id="profile-description" name="description" rows="4" maxlength="2000"></textarea></div>
+      <div class="portal-form-grid"><div class="portal-field"><label for="profile-email">Contact email</label><input id="profile-email" name="contact_email" type="email" required></div><div class="portal-field"><label for="profile-phone">Contact phone</label><input id="profile-phone" name="contact_phone" type="tel"></div><div class="portal-field"><label for="profile-country">Country</label><input id="profile-country" name="country" required></div><div class="portal-field"><label for="profile-city">City</label><input id="profile-city" name="city" required></div></div>
+      <div class="portal-field"><label for="profile-address">Address</label><input id="profile-address" name="address"></div>
+      <p class="portal-form-message" data-profile-message role="status" aria-live="polite"></p>
+      <div class="portal-form-actions"><a class="portal-text-link" href="/businesses/{{ business_id }}/manage/">Cancel</a><button class="portal-button portal-button--primary" type="submit" data-profile-submit>Save changes</button></div>
+    </form>
+  </section>
+</main>
 {% endblock %}
 {% block extra_js %}<script type="module" src="{% static 'js/pages/business-portal.js' %}"></script><script type="module" src="{% static 'js/pages/business-profile.js' %}"></script>{% endblock %}

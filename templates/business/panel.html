@@ -4,8 +4,29 @@
 {% block body_class %}business-workspace-page{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/business-panel.css' %}">{% endblock %}
 {% block body %}
-<div class="business-workspace" data-business-panel data-business-portal data-business-id="{{ business_id }}">
-  {% include "business/_portal_sidebar.html" %}
+<div class="business-workspace" data-business-panel data-business-id="{{ business_id }}">
+  <aside class="business-sidebar" id="business-sidebar" aria-label="Business workspace navigation">
+    <a class="business-brand" href="/workspace/" aria-label="Business workspaces">
+      <span class="business-brand__mark">G</span><span class="business-brand__word">Gura<span>Go</span><small>BUSINESS</small></span>
+    </a>
+    <a class="business-switcher" href="/workspace/">
+      <span class="business-switcher__avatar" data-business-initial>G</span>
+      <span class="business-switcher__details"><strong data-business-name>Loading workspace…</strong><small>Business workspace</small></span>
+      <span class="business-switcher__chevron" aria-hidden="true">⌄</span>
+    </a>
+    <p class="business-nav__label">WORKSPACE</p>
+    <nav class="business-nav">
+      <a class="business-nav__link is-active" href="/businesses/{{ business_id }}/manage/" aria-current="page"><span class="business-nav__icon">▦</span>Overview</a>
+      <a class="business-nav__link" href="/businesses/{{ business_id }}/manage/products/" data-permission="product.view"><span class="business-nav__icon">◇</span>Products</a>
+      <a class="business-nav__link" href="/businesses/{{ business_id }}/manage/orders/" data-permission="order.view"><span class="business-nav__icon">▤</span>Orders</a>
+      <a class="business-nav__link" href="/businesses/{{ business_id }}/manage/profile/" data-permission="business.update"><span class="business-nav__icon">⌂</span>Business profile</a>
+      <a class="business-nav__link" href="/businesses/{{ business_id }}/manage/payments/" data-permission="payment.manage"><span class="business-nav__icon">◎</span>Payment settings</a>
+    </nav>
+    <div class="business-sidebar__bottom">
+      <a class="business-store-link" href="/businesses/{{ business_id }}/"><span>↗</span> View public storefront</a>
+      <button class="business-logout" type="button" data-logout><span>↪</span> Sign out</button>
+    </div>
+  </aside>
 
   <main class="business-main" id="main">
     {% include "business/_portal_topbar.html" with page_title="Overview" %}
@@ -32,13 +53,11 @@
       <section class="business-section">
         <div class="business-section__heading"><div><p class="business-eyebrow">WORKSPACE SERVICES</p><h2>Business operations</h2><p>Manage the settings and services available to this workspace.</p></div></div>
         <div class="business-quick-actions">
-          <a class="business-action-card" href="/businesses/{{ business_id }}/manage/profile/" data-permission="business.update" hidden><span class="business-action-card__icon">⌂</span><span><strong>Business profile</strong><small>Update contact and business information.</small></span><b>→</b></a>
-          <a class="business-action-card" href="/businesses/{{ business_id }}/manage/products/" data-permission="product.view" hidden><span class="business-action-card__icon">◇</span><span><strong>Products</strong><small>Manage your business catalogue.</small></span><b>→</b></a>
-          <a class="business-action-card" href="/businesses/{{ business_id }}/manage/orders/" data-permission="order.view" hidden><span class="business-action-card__icon">▤</span><span><strong>Orders</strong><small>Review orders from your customers.</small></span><b>→</b></a>
-          <a class="business-action-card" href="/businesses/{{ business_id }}/manage/team/" data-permission="member.view" hidden><span class="business-action-card__icon">♙</span><span><strong>Team & access</strong><small>Manage team invitations and access.</small></span><b>→</b></a>
-          <a class="business-action-card" href="/businesses/{{ business_id }}/manage/payments/" data-permission="payment.manage" hidden><span class="business-action-card__icon">◎</span><span><strong>Payment instructions</strong><small>Manage Mobile Money and MoMo Pay details.</small></span><b>→</b></a>
-          <a class="business-action-card" href="/businesses/{{ business_id }}/manage/payment-reviews/" data-permission="payment.verify" hidden><span class="business-action-card__icon">◷</span><span><strong>Payment reviews</strong><small>Verify customer payment submissions.</small></span><b>→</b></a>
-          <a class="business-action-card" href="/businesses/{{ business_id }}/" data-permission="business.view" hidden><span class="business-action-card__icon">↗</span><span><strong>Public storefront</strong><small>See how customers view your business.</small></span><b>→</b></a>
+          <a class="business-action-card" href="/businesses/{{ business_id }}/manage/products/" data-permission="product.view"><span class="business-action-card__icon">◇</span><span><strong>Products</strong><small>Create and publish your product catalogue.</small></span><b>→</b></a>
+          <a class="business-action-card" href="/businesses/{{ business_id }}/manage/orders/" data-permission="order.view"><span class="business-action-card__icon">▤</span><span><strong>Orders</strong><small>Review customer orders and payment progress.</small></span><b>→</b></a>
+          <a class="business-action-card" href="/businesses/{{ business_id }}/manage/profile/" data-permission="business.update"><span class="business-action-card__icon">⌂</span><span><strong>Business profile</strong><small>Update contact and business information.</small></span><b>→</b></a>
+          <a class="business-action-card" href="/businesses/{{ business_id }}/manage/payments/" data-permission="payment.manage"><span class="business-action-card__icon">◎</span><span><strong>Payment instructions</strong><small>Manage Mobile Money and MoMo Pay details.</small></span><b>→</b></a>
+          <a class="business-action-card" href="/businesses/{{ business_id }}/" data-permission="business.view"><span class="business-action-card__icon">↗</span><span><strong>Public storefront</strong><small>See how customers view your business.</small></span><b>→</b></a>
         </div>
       </section>
 

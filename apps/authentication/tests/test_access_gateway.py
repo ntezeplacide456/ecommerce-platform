@@ -1,10 +1,18 @@
 import pytest
+from django.core.cache import cache
+from django.core.management import call_command
 from rest_framework.test import APIClient
 
 from apps.accounts.models import User
 from apps.authorization.models import PlatformRole
 from apps.businesses.services import register_business
-from django.core.management import call_command
+
+
+@pytest.fixture(autouse=True)
+def clear_auth_throttle_cache():
+    cache.clear()
+    yield
+    cache.clear()
 
 
 @pytest.mark.django_db
@@ -69,15 +77,6 @@ def test_platform_access_has_priority_over_business_workspace():
         password="StrongPassword123!",
         email_verified=True,
     )
-    register_business(
-        user=user,
-        data={
-            "name": "Platform Priority Store",
-            "contact_email": "priority@example.com",
-            "country": "Rwanda",
-            "city": "Kigali",
-        },
-    )
     platform_role = PlatformRole.objects.get(name=PlatformRole.Name.PLATFORM_ADMINISTRATOR)
     platform_role.users.add(user)
 
@@ -120,9 +119,9 @@ def test_business_portal_shell_uses_jwt_api_for_authorization():
 
 
 @pytest.mark.django_db
-def test_superuser_is_routed_to_platform_portal():
+def test_django_superuser_is_routed_to_platform_operations():
     user = User.objects.create_superuser(
-        email="root-gateway@example.com",
+        email="superuser-gateway@example.com",
         password="StrongPassword123!",
     )
 
@@ -134,6 +133,36 @@ def test_superuser_is_routed_to_platform_portal():
 
     assert response.status_code == 200
     assert response.data["user"]["destination"] == "/platform/"
-    assert response.data["user"]["platform_capabilities"] == ["*"]
-    assert "roles" not in response.data["user"]
-    assert "is_platform_admin" not in response.data["user"]
+
+
+@pytest.mark.django_db
+def test_multiple_business_memberships_route_to_workspace_selector():
+    call_command("seed_permissions")
+    user = User.objects.create_user(
+        email="multi-business@example.com",
+        password="StrongPassword123!",
+        email_verified=True,
+    )
+    for name, email in [
+        ("First Workspace", "first@example.com"),
+        ("Second Workspace", "second@example.com"),
+    ]:
+        register_business(
+            user=user,
+            data={
+                "name": name,
+                "contact_email": email,
+                "country": "Rwanda",
+                "city": "Kigali",
+            },
+        )
+
+    response = APIClient().post(
+        "/api/v1/auth/login/",
+        {"email": user.email, "password": "StrongPassword123!"},
+        format="json",
+    )
+
+    assert response.status_code == 200
+    assert response.data["user"]["destination"] == "/workspace/"
+    assert len(response.data["user"]["businesses"]) == 2

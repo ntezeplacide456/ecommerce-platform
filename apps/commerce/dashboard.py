@@ -6,35 +6,14 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.authorization.catalog import BUSINESS_PERMISSIONS
 from apps.authorization.services import get_business_permissions
 from apps.businesses.models import Business
 from apps.commerce.models import OfflinePaymentSubmission, Order
 from apps.products.models import Product
 
 
-PANEL_PERMISSIONS = (
-    "business.view",
-    "business.update",
-    "business.publish",
-    "business.unpublish",
-    "product.view",
-    "product.create",
-    "product.update",
-    "order.view",
-    "order.update",
-    "order.fulfill",
-    "payment.manage",
-    "payment.verify",
-    "inventory.view",
-    "inventory.update",
-    "promotion.create",
-    "member.view",
-    "member.invite",
-    "role.view",
-    "role.create",
-    "role.update",
-    "role.delete",
-)
+PANEL_PERMISSIONS = tuple(BUSINESS_PERMISSIONS)
 
 
 def business_panel_permissions(user, business):

@@ -99,9 +99,7 @@ if (root) {
           return;
         }
         if (error.status === 403 || error.status === 404) {
-          if (errorNode) {
-            errorNode.textContent = "This business workspace is not available to this account.";
-          }
+          window.location.assign("/access/");
           return;
         }
         if (errorNode) {

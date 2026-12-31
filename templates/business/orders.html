@@ -1,28 +1,19 @@
 {% extends "layouts/base.html" %}
 {% load static %}
-{% block title %}Orders · Business Portal{% endblock %}
-{% block body_class %}business-workspace-page{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/business-panel.css' %}"><link rel="stylesheet" href="{% static 'css/pages/business-portal.css' %}">{% endblock %}
+{% block title %}Orders · Gura Go Business{% endblock %}
+{% block body_class %}portal-page{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/business-portal.css' %}">{% endblock %}
 {% block body %}
-<div class="business-workspace" data-business-portal data-business-orders data-business-id="{{ business_id }}">
-  {% include "business/_portal_sidebar.html" %}
-  <main class="business-main" id="main">
-    {% include "business/_portal_topbar.html" with page_title="Orders" %}
-    <div class="business-content">
-      <section class="business-welcome"><div><p class="business-eyebrow">SALES OPERATIONS</p><h1>Orders</h1><p>Review orders placed by customers through your storefront.</p></div></section>
-      <section class="business-metrics business-order-summary">
-        <article class="business-metric"><div class="business-metric__top"><span>All orders</span></div><strong data-order-total>—</strong><small>Orders received</small></article>
-        <article class="business-metric"><div class="business-metric__top"><span>Awaiting payment</span></div><strong data-order-pending>—</strong><small>Payment not yet confirmed</small></article>
-        <article class="business-metric"><div class="business-metric__top"><span>Processing</span></div><strong data-order-processing>—</strong><small>Being prepared</small></article>
-        <article class="business-metric"><div class="business-metric__top"><span>Completed</span></div><strong data-order-completed>—</strong><small>Completed orders</small></article>
-      </section>
-      <section class="portal-panel">
-        <div class="portal-panel__heading"><h2>Recent orders</h2><p>Latest customer orders for this business.</p></div>
-        <div class="business-data-list" data-order-list aria-live="polite"><div class="portal-notice">Loading orders…</div></div>
-      </section>
-      <p class="business-dashboard-error" data-portal-error role="status" aria-live="polite"></p>
-    </div>
-  </main>
-</div>
+<main id="main" class="portal-shell" data-business-orders data-business-id="{{ business_id }}">
+  <header class="portal-header"><a class="portal-brand" href="/businesses/{{ business_id }}/manage/"><span class="portal-brand__mark">G</span><span>Gura<span>Go</span><small>BUSINESS</small></span></a><div class="portal-header__actions"><a class="portal-text-link" href="/businesses/{{ business_id }}/manage/">← Overview</a><button class="portal-button portal-button--quiet" type="button" data-logout>Sign out</button></div></header>
+  <section class="portal-content">
+    <div class="portal-intro"><div><p class="portal-eyebrow">BUSINESS OPERATIONS</p><h1>Orders</h1><p>Review customer orders and their payment progress.</p></div></div>
+    <p class="portal-notice" data-orders-message role="status" aria-live="polite">Loading orders…</p>
+    <section class="portal-panel">
+      <div class="portal-panel__heading"><div><p class="portal-eyebrow">ORDER MANAGEMENT</p><h2>Recent orders</h2><p>Orders placed with this business. Customer and order information is isolated to this workspace.</p></div></div>
+      <div class="portal-order-list" data-orders-list></div>
+    </section>
+  </section>
+</main>
 {% endblock %}
-{% block extra_js %}<script type="module" src="{% static 'js/pages/business-portal.js' %}"></script><script type="module" src="{% static 'js/pages/business-orders.js' %}"></script>{% endblock %}
+{% block extra_js %}<script type="module" src="{% static 'js/pages/business-orders.js' %}"></script>{% endblock %}
