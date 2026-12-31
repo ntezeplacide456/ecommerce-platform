@@ -366,8 +366,10 @@ class BusinessPaymentSubmissionListView(APIView):
         business = get_object_or_404(Business, pk=business_id)
         if not has_business_permission(request.user, business, "payment.verify"):
             raise PermissionDenied("Not authorized to review payments.")
-        rows = OfflinePaymentSubmission.objects.filter(order__business=business).select_related(
-            "order", "payment_method", "customer"
+        rows = (
+            OfflinePaymentSubmission.objects.filter(order__business=business)
+            .select_related("order", "payment_method", "customer")
+            .order_by("-created_at")[:100]
         )
         return Response(OfflinePaymentSubmissionSerializer(rows, many=True).data)
 
