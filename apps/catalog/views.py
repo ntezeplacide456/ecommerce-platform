@@ -1,4 +1,3 @@
-
 from django.core.cache import cache
 from django.db.models import Prefetch, Q
 from django.shortcuts import get_object_or_404
@@ -37,30 +36,27 @@ def _catalog_version() -> int:
 
 
 def _catalog_queryset():
-    return (
-        Product.objects.select_related("business")
-        .prefetch_related(
-            "category_links",
-            "inventory_items",
-            Prefetch(
-                "media",
-                queryset=ProductMedia.objects.filter(
-                    media_type=ProductMedia.MediaType.IMAGE,
-                    processing_status=ProductMedia.ProcessingStatus.READY,
-                ).order_by("-is_primary", "sort_order", "created_at"),
+    return Product.objects.select_related("business").prefetch_related(
+        "category_links",
+        "inventory_items",
+        Prefetch(
+            "media",
+            queryset=ProductMedia.objects.filter(
+                media_type=ProductMedia.MediaType.IMAGE,
+                processing_status=ProductMedia.ProcessingStatus.READY,
+            ).order_by("-is_primary", "sort_order", "created_at"),
+        ),
+        Prefetch(
+            "variants",
+            queryset=ProductVariant.objects.filter(is_active=True)
+            .select_related("inventory")
+            .prefetch_related(
+                Prefetch(
+                    "attribute_values",
+                    queryset=VariantAttributeValue.objects.select_related("attribute_value"),
+                )
             ),
-            Prefetch(
-                "variants",
-                queryset=ProductVariant.objects.filter(is_active=True)
-                .select_related("inventory")
-                .prefetch_related(
-                    Prefetch(
-                        "attribute_values",
-                        queryset=VariantAttributeValue.objects.select_related("attribute_value"),
-                    )
-                ),
-            ),
-        )
+        ),
     )
 
 
