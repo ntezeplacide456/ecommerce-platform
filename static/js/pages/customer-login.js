@@ -14,8 +14,15 @@ if (form) {
       customerNext = `${destination.pathname}${destination.search}${destination.hash}`;
     }
   } catch {
-    // Use the safe customer landing page for malformed destinations.
+    // Malformed or external destinations fall back to the customer home.
   }
+
+  const isReservedPortalPath = (path) => (
+    path === "/access/" ||
+    path === "/workspace/" ||
+    path === "/platform/" ||
+    path.startsWith("/businesses/") && path.includes("/manage")
+  );
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -34,15 +41,19 @@ if (form) {
       sessionStorage.setItem("refresh_token", result.refresh);
       sessionStorage.setItem("user", JSON.stringify(user));
 
-      // Privileged destinations are resolved by the server. A customer-only
-      // account may continue to a safe same-origin checkout or return URL.
+      // The server-resolved destination is authoritative for all privileged
+      // workspaces. A return URL is only honored for customer-safe destinations.
       const destination = user.destination || "/account/profile/";
-      const isWorkspaceDestination =
+      const isPrivilegedDestination =
         destination === "/platform/" ||
         destination === "/workspace/" ||
         destination.startsWith("/businesses/");
 
-      window.location.assign(isWorkspaceDestination ? destination : customerNext);
+      window.location.replace(
+        isPrivilegedDestination || isReservedPortalPath(customerNext)
+          ? destination
+          : customerNext,
+      );
     } catch (error) {
       message.textContent = error.message || "Unable to sign in. Check your details and try again.";
       submit.disabled = false;
