@@ -24,7 +24,10 @@ urlpatterns = [
     path("<uuid:business_id>/permissions/", BusinessPermissionCatalogView.as_view()),
     path("<uuid:business_id>/roles/", BusinessRoleListCreateView.as_view()),
     path("<uuid:business_id>/roles/<uuid:role_id>/", BusinessRoleDetailView.as_view()),
-    path("<uuid:business_id>/roles/<uuid:role_id>/permissions/", BusinessRolePermissionView.as_view()),
+    path(
+        "<uuid:business_id>/roles/<uuid:role_id>/permissions/",
+        BusinessRolePermissionView.as_view(),
+    ),
     path("<uuid:business_id>/members/", MemberListView.as_view()),
     path("<uuid:business_id>/members/<uuid:member_id>/", MemberDetailView.as_view()),
     path("<uuid:business_id>/invitations/", InvitationListCreateView.as_view()),
