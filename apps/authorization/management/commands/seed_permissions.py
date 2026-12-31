@@ -1,12 +1,15 @@
 from django.core.management.base import BaseCommand
 from django.db import transaction
+from django.utils.text import slugify
 
 from apps.authorization.catalog import PERMISSION_CATALOG, PLATFORM_PERMISSIONS
 from apps.authorization.models import Permission, PlatformRole
+from apps.authorization.seed import ensure_business_roles
+from apps.businesses.models import Business
 
 
 class Command(BaseCommand):
-    help = "Idempotently seed permission definitions and platform role templates."
+    help = "Idempotently seed permissions and repair existing business and platform role grants."
 
     @transaction.atomic
     def handle(self, *args, **options):
@@ -19,6 +22,23 @@ class Command(BaseCommand):
                     "is_platform_permission": code in PLATFORM_PERMISSIONS,
                 },
             )
+
+        # Earlier permission normalization stripped dots from identifiers.
+        # Move existing grants to the canonical dotted code before removing
+        # the malformed legacy permission row.
+        for code in PERMISSION_CATALOG:
+            legacy_code = slugify(code)
+            if legacy_code == code:
+                continue
+            legacy = Permission.objects.filter(code=legacy_code).first()
+            if legacy is None:
+                continue
+            canonical = Permission.objects.get(code=code)
+            for role in legacy.business_roles.all():
+                role.permissions.add(canonical)
+            for role in legacy.platform_roles.all():
+                role.permissions.add(canonical)
+            legacy.delete()
 
         role_permissions = {
             "Platform Owner": set(PLATFORM_PERMISSIONS),
@@ -39,6 +59,9 @@ class Command(BaseCommand):
         for name, codes in role_permissions.items():
             role, _ = PlatformRole.objects.get_or_create(name=name)
             role.permissions.set(Permission.objects.filter(code__in=codes))
+
+        for business in Business.objects.iterator():
+            ensure_business_roles(business)
 
         self.stdout.write(
             self.style.SUCCESS(
