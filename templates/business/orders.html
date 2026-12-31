@@ -6,7 +6,7 @@
 {% block body %}
 <div class="business-workspace" data-business-portal data-business-id="{{ business_id }}">
   {% include "business/_portal_sidebar.html" with active_nav="orders" %}
-  <main class="business-main" id="main" data-business-orders>
+  <main class="business-main" id="main" data-business-orders data-business-id="{{ business_id }}">
     {% include "business/_portal_topbar.html" with page_title="Orders" %}
     <div class="business-content">
       <section class="portal-content">
