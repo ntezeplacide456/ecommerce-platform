@@ -1,5 +1,6 @@
 from django.core.management.base import BaseCommand
 from django.db import transaction
+from django.db.models import Q
 from django.utils.text import slugify
 
 from apps.authorization.catalog import PERMISSION_CATALOG, PLATFORM_PERMISSIONS
@@ -30,16 +31,17 @@ class Command(BaseCommand):
             legacy_code = slugify(code)
             if legacy_code == code:
                 continue
-            legacy = Permission.objects.filter(code=legacy_code).first()
-            if legacy is None:
-                continue
+            legacy_permissions = Permission.objects.filter(
+                Q(code=legacy_code) | Q(code__startswith=f"{legacy_code}.")
+            )
             canonical = Permission.objects.get(code=code)
-            if not canonical.is_platform_permission:
-                for role in legacy.business_roles.all():
+            for legacy in legacy_permissions:
+                if not canonical.is_platform_permission:
+                    for role in legacy.business_roles.all():
+                        role.permissions.add(canonical)
+                for role in legacy.platform_roles.all():
                     role.permissions.add(canonical)
-            for role in legacy.platform_roles.all():
-                role.permissions.add(canonical)
-            legacy.delete()
+                legacy.delete()
 
         role_permissions = {
             "Platform Owner": set(PLATFORM_PERMISSIONS),
