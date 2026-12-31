@@ -1,0 +1,28 @@
+{% extends "layouts/base.html" %}
+{% load static %}
+{% block title %}Orders · Business Portal{% endblock %}
+{% block body_class %}business-workspace-page{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/business-panel.css' %}"><link rel="stylesheet" href="{% static 'css/pages/business-portal.css' %}">{% endblock %}
+{% block body %}
+<div class="business-workspace" data-business-portal data-business-orders data-business-id="{{ business_id }}">
+  {% include "business/_portal_sidebar.html" %}
+  <main class="business-main" id="main">
+    {% include "business/_portal_topbar.html" with page_title="Orders" %}
+    <div class="business-content">
+      <section class="business-welcome"><div><p class="business-eyebrow">SALES OPERATIONS</p><h1>Orders</h1><p>Review orders placed by customers through your storefront.</p></div></section>
+      <section class="business-metrics business-order-summary">
+        <article class="business-metric"><div class="business-metric__top"><span>All orders</span></div><strong data-order-total>—</strong><small>Orders received</small></article>
+        <article class="business-metric"><div class="business-metric__top"><span>Awaiting payment</span></div><strong data-order-pending>—</strong><small>Payment not yet confirmed</small></article>
+        <article class="business-metric"><div class="business-metric__top"><span>Processing</span></div><strong data-order-processing>—</strong><small>Being prepared</small></article>
+        <article class="business-metric"><div class="business-metric__top"><span>Completed</span></div><strong data-order-completed>—</strong><small>Completed orders</small></article>
+      </section>
+      <section class="portal-panel">
+        <div class="portal-panel__heading"><h2>Recent orders</h2><p>Latest customer orders for this business.</p></div>
+        <div class="business-data-list" data-order-list aria-live="polite"><div class="portal-notice">Loading orders…</div></div>
+      </section>
+      <p class="business-dashboard-error" data-portal-error role="status" aria-live="polite"></p>
+    </div>
+  </main>
+</div>
+{% endblock %}
+{% block extra_js %}<script type="module" src="{% static 'js/pages/business-portal.js' %}"></script><script type="module" src="{% static 'js/pages/business-orders.js' %}"></script>{% endblock %}
