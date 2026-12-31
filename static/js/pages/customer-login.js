@@ -9,9 +9,11 @@ if (form) {
   let customerNext = "/account/profile/";
 
   try {
-    const destination = new URL(requested, window.location.origin);
-    if (destination.origin === window.location.origin) {
-      customerNext = `${destination.pathname}${destination.search}${destination.hash}`;
+    if (requested) {
+      const destination = new URL(requested, window.location.origin);
+      if (destination.origin === window.location.origin) {
+        customerNext = `${destination.pathname}${destination.search}${destination.hash}`;
+      }
     }
   } catch {
     // Malformed or external destinations fall back to the customer home.
