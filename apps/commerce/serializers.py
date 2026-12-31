@@ -38,3 +38,37 @@ class OrderSerializer(serializers.ModelSerializer):
         model = Order
         fields = ("id", "number", "business", "status", "currency", "subtotal", "shipping_total", "grand_total", "customer_name", "customer_email", "shipping_address", "items", "created_at")
         read_only_fields = fields
+
+
+from .models import OfflinePaymentMethod, OfflinePaymentSubmission
+
+
+class OfflinePaymentMethodSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = OfflinePaymentMethod
+        fields = ("id", "business", "product", "scope", "method_type", "recipient_name", "phone_number", "payment_code", "instructions", "is_active", "created_at", "updated_at")
+        read_only_fields = ("id", "business", "created_at", "updated_at")
+
+    def validate(self, attrs):
+        product = attrs.get("product", getattr(self.instance, "product", None))
+        scope = attrs.get("scope", getattr(self.instance, "scope", "BUSINESS"))
+        business = self.context["business"]
+        if scope == "BUSINESS" and product:
+            raise serializers.ValidationError({"product": "Business-level methods cannot target a product."})
+        if scope == "PRODUCT" and not product:
+            raise serializers.ValidationError({"product": "Select a product for a product-specific payment method."})
+        if product and product.business_id != business.id:
+            raise serializers.ValidationError({"product": "Product must belong to this business."})
+        method_type = attrs.get("method_type", getattr(self.instance, "method_type", "MOBILE_MONEY"))
+        if method_type == "MOBILE_MONEY" and not attrs.get("phone_number", getattr(self.instance, "phone_number", "")):
+            raise serializers.ValidationError({"phone_number": "Phone number is required."})
+        if method_type == "MOMO_PAY" and not attrs.get("payment_code", getattr(self.instance, "payment_code", "")):
+            raise serializers.ValidationError({"payment_code": "MoMo Pay code is required."})
+        return attrs
+
+
+class OfflinePaymentSubmissionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = OfflinePaymentSubmission
+        fields = ("id", "order", "payment_method", "amount", "payer_phone", "transaction_reference", "proof_url", "status", "review_note", "created_at")
+        read_only_fields = ("id", "order", "status", "review_note", "created_at")
