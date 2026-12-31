@@ -83,7 +83,20 @@ if (root) {
         setText("[data-business-name-inline]", business.name);
         setText("[data-business-name-card]", business.name);
         setText("[data-business-location]", [business.city, business.country].filter(Boolean).join(", "));
-        setText("[data-publication-status]", String(business.publication_status || "UNPUBLISHED").toLowerCase().replaceAll("_", " "));
+        const publicationStatus = String(business.publication_status || "UNPUBLISHED");
+        setText("[data-publication-status]", publicationStatus.toLowerCase().replaceAll("_", " "));
+        const publishButton = root.querySelector('[data-publication-action="publish"]');
+        const unpublishButton = root.querySelector('[data-publication-action="unpublish"]');
+        if (publishButton) {
+          publishButton.hidden = status !== "approved" ||
+            publicationStatus === "PUBLISHED" ||
+            permissions["business.publish"] !== true;
+        }
+        if (unpublishButton) {
+          unpublishButton.hidden = status !== "approved" ||
+            publicationStatus !== "PUBLISHED" ||
+            permissions["business.unpublish"] !== true;
+        }
         const initial = root.querySelector("[data-business-initial]");
         if (initial) initial.textContent = (business.name || "B").slice(0, 1).toUpperCase();
 
@@ -131,6 +144,25 @@ if (root) {
         }
       });
   }
+
+  root.querySelectorAll("[data-publication-action]").forEach((button) => {
+    button.addEventListener("click", async () => {
+      const action = button.dataset.publicationAction;
+      button.disabled = true;
+      button.textContent = action === "publish" ? "Publishing…" : "Unpublishing…";
+      try {
+        await apiPost(
+          `/businesses/${encodeURIComponent(businessId)}/${action === "publish" ? "publish" : "unpublish"}/`,
+          {},
+        );
+        window.location.reload();
+      } catch (error) {
+        button.disabled = false;
+        button.textContent = action === "publish" ? "Publish storefront" : "Unpublish storefront";
+        if (errorNode) errorNode.textContent = error.message || "Publication status could not be changed.";
+      }
+    });
+  });
 
   submitButton?.addEventListener("click", async () => {
     submitButton.disabled = true;
