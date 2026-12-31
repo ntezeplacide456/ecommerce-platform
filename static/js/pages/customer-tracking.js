@@ -48,7 +48,13 @@ if (root) {
       );
       root.querySelector("[data-track-pay]").hidden = order.status !== "PENDING_PAYMENT";
     } catch (error) {
-      root.querySelector("[data-order-progress]").textContent = error.message || "Could not load order tracking.";
+      const progress = root.querySelector("[data-order-progress]");
+      progress.textContent = error.message || "Could not load order tracking.";
+      if (error.status === 401) {
+        const link = node("a", "Sign in to view this order", "btn btn--primary");
+        link.href = `/login/?next=${encodeURIComponent(window.location.pathname)}`;
+        progress.append(link);
+      }
     }
   }
   load();
