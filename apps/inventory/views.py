@@ -69,7 +69,7 @@ class InventoryInitializeView(APIView):
         try:
             quantity = int(request.data.get("quantity_on_hand", 0))
         except (TypeError, ValueError):
-            raise ValidationError({"quantity_on_hand": "Enter a valid whole number."})
+            raise ValidationError({"quantity_on_hand": "Enter a valid whole number."}) from None
         if quantity < 0:
             raise ValidationError({"quantity_on_hand": "Stock cannot be negative."})
         lookup = {"business": business, "product": product, "variant": variant}
