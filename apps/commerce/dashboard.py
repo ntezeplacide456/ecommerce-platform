@@ -1,6 +1,7 @@
 from django.core.exceptions import PermissionDenied
 from django.db.models import Count, Q, Sum
 from django.shortcuts import get_object_or_404, render
+from django.views.decorators.cache import never_cache
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -20,13 +21,14 @@ def business_panel_permissions(user, business):
     return {code: code in granted for code in PANEL_PERMISSIONS}
 
 
+@never_cache
 def business_panel_page(request, business_id):
     """Render the portal shell; JWT-protected APIs decide whether it can be used."""
     get_object_or_404(Business, pk=business_id)
     return render(
         request,
         "business/panel.html",
-        {"business_id": str(business_id)},
+        {"business_id": str(business_id), "active_nav": "overview"},
     )
 
 

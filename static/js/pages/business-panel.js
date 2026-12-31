@@ -5,10 +5,8 @@ const root = document.querySelector("[data-business-panel]");
 if (root) {
   const businessId = root.dataset.businessId;
   const errorNode = root.querySelector("[data-dashboard-error]");
-  const toggle = root.querySelector("[data-sidebar-toggle]");
   const alertNode = root.querySelector("[data-business-alert]");
   const submitButton = root.querySelector("[data-submit-business]");
-  const dateNode = root.querySelector("[data-dashboard-date]");
 
   const login = () => {
     const next = encodeURIComponent(window.location.pathname);
@@ -28,46 +26,11 @@ if (root) {
     if (node) node.textContent = value || "";
   };
 
-  const logout = async () => {
-    const refresh = sessionStorage.getItem("refresh_token");
-    try {
-      if (refresh) await apiPost("/auth/logout/", { refresh });
-    } catch {
-      // Local credentials are cleared even if the refresh token has expired.
-    } finally {
-      sessionStorage.removeItem("access_token");
-      sessionStorage.removeItem("refresh_token");
-      sessionStorage.removeItem("user");
-      window.location.assign("/login/");
-    }
-  };
 
-  root.querySelector("[data-logout]")?.addEventListener("click", logout);
-
-  toggle?.addEventListener("click", () => {
-    const open = root.classList.toggle("is-sidebar-open");
-    toggle.setAttribute("aria-expanded", String(open));
-  });
-
-  root.addEventListener("click", (event) => {
-    if (root.classList.contains("is-sidebar-open") && event.target.closest(".business-main")) {
-      root.classList.remove("is-sidebar-open");
-      toggle?.setAttribute("aria-expanded", "false");
-    }
-  });
 
   if (!sessionStorage.getItem("access_token")) {
     login();
   } else {
-    if (dateNode) {
-      dateNode.textContent = new Intl.DateTimeFormat("en-RW", {
-        weekday: "short",
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      }).format(new Date());
-    }
-
     apiGet(`/businesses/${encodeURIComponent(businessId)}/dashboard/`)
       .then((data) => {
         const business = data.business || {};

@@ -3,7 +3,14 @@ import uuid
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, models, transaction
-from django.utils.text import slugify
+
+
+def normalize_permission_code(value: str, max_length: int = 100) -> str:
+    """Keep permission namespaces intact (for example, product.create)."""
+    normalized = re.sub(r"[^a-z0-9._-]+", ".", (value or "").strip().lower())
+    normalized = normalized.replace("-", ".")
+    normalized = re.sub(r"\.+", ".", normalized).strip(".")
+    return normalized[:max_length]
 
 
 def _normalize_permission_code(raw_code: str, fallback_name: str = "") -> str:
@@ -89,12 +96,11 @@ class Permission(models.Model):
         max_retries = 25
         for attempt in range(max_retries):
             candidate = self._next_candidate_code(base, attempt)
-            qs = Permission.objects.filter(code=candidate)
+            queryset = Permission.objects.filter(code=candidate)
             if self.pk:
-                qs = qs.exclude(pk=self.pk)
-            if qs.exists():
+                queryset = queryset.exclude(pk=self.pk)
+            if queryset.exists():
                 continue
-
             self.code = candidate
             try:
                 with transaction.atomic():

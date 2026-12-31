@@ -1,8 +1,8 @@
 {% extends "layouts/base.html" %}
 {% load static %}
-{% block title %}Business profile · Gura Go{% endblock %}
-{% block body_class %}portal-page{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/business-portal.css' %}">{% endblock %}
+{% block title %}Business profile · Gura Go Business{% endblock %}
+{% block body_class %}business-workspace-page{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/business-panel.css' %}"><link rel="stylesheet" href="{% static 'css/pages/business-portal.css' %}">{% endblock %}
 {% block body %}
 <main id="main" class="portal-shell" data-business-profile data-business-id="{{ business_id }}">
   <header class="portal-header"><a class="portal-brand" href="/businesses/{{ business_id }}/manage/"><span class="portal-brand__mark">G</span><span>Gura<span>Go</span><small>BUSINESS</small></span></a><a class="portal-text-link" href="/businesses/{{ business_id }}/manage/">Back to overview</a></header>
@@ -19,4 +19,4 @@
   </section>
 </main>
 {% endblock %}
-{% block extra_js %}<script type="module" src="{% static 'js/pages/business-profile.js' %}"></script>{% endblock %}
+{% block extra_js %}<script type="module" src="{% static 'js/pages/business-portal.js' %}"></script><script type="module" src="{% static 'js/pages/business-profile.js' %}"></script>{% endblock %}

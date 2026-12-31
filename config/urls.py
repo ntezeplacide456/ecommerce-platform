@@ -27,6 +27,7 @@ from apps.businesses.pages import (
     business_orders_page,
     business_products_page,
     business_profile_page,
+    business_team_page,
     business_workspace_page,
     platform_portal_page,
 )

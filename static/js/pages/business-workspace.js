@@ -1,5 +1,4 @@
-import { apiGet } from "../api/client.js";
-import { listBusinesses } from "../api/businesses.api.js";
+import { apiGet, apiPost } from "../api/client.js";
 
 const root = document.querySelector("[data-business-workspace]");
 if (root) {
@@ -8,11 +7,18 @@ if (root) {
   const logout = root.querySelector("[data-logout]");
   const login = () => window.location.assign(`/login/?next=${encodeURIComponent(window.location.pathname)}`);
 
-  logout?.addEventListener("click", () => {
-    sessionStorage.removeItem("access_token");
-    sessionStorage.removeItem("refresh_token");
-    sessionStorage.removeItem("user");
-    window.location.assign("/login/");
+  logout?.addEventListener("click", async () => {
+    const refresh = sessionStorage.getItem("refresh_token");
+    try {
+      if (refresh) await apiPost("/auth/logout/", { refresh });
+    } catch {
+      // Expired refresh tokens still clear the local session.
+    } finally {
+      sessionStorage.removeItem("access_token");
+      sessionStorage.removeItem("refresh_token");
+      sessionStorage.removeItem("user");
+      window.location.assign("/login/");
+    }
   });
 
   const element = (tag, text, className) => {
@@ -52,20 +58,25 @@ if (root) {
   if (!sessionStorage.getItem("access_token")) {
     login();
   } else {
-    Promise.all([apiGet("/auth/me/"), listBusinesses()])
-      .then(([user, businesses]) => {
+    // /auth/me/ already contains the permitted business list and destination.
+    // Reusing it avoids a second membership query and keeps routing consistent.
+    apiGet("/auth/me/")
+      .then((user) => {
         if (user.destination === "/platform/") {
           window.location.replace("/platform/");
           return;
         }
-        if (Array.isArray(businesses) && businesses.length === 1) {
-          window.location.replace(`/businesses/${encodeURIComponent(businesses[0].id)}/manage/`);
+        const businesses = Array.isArray(user.businesses) ? user.businesses : [];
+        if (businesses.length === 1) {
+          window.location.replace(user.destination || `/businesses/${encodeURIComponent(businesses[0].id)}/manage/`);
           return;
         }
-        render(Array.isArray(businesses) ? businesses : []);
-        if (message) message.textContent = businesses.length
-          ? `${businesses.length} business workspaces available.`
-          : "No business workspaces are connected to this account yet.";
+        render(businesses);
+        if (message) {
+          message.textContent = businesses.length
+            ? `${businesses.length} business workspaces available.`
+            : "No business workspaces are connected to this account yet.";
+        }
       })
       .catch((error) => {
         if (error.status === 401) login();

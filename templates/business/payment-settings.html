@@ -1,8 +1,9 @@
 {% extends "layouts/base.html" %}
 {% load static %}
 {% block title %}Payment instructions · Gura Go Business{% endblock %}
-{% block body_class %}portal-page{% endblock %}
+{% block body_class %}business-workspace-page{% endblock %}
 {% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/pages/business-panel.css' %}">
 <link rel="stylesheet" href="{% static 'css/pages/business-portal.css' %}">
 <link rel="stylesheet" href="{% static 'css/pages/business-payments.css' %}">
 {% endblock %}
@@ -34,7 +35,7 @@
         <div class="stack" data-payment-method-list aria-live="polite"><div class="portal-form">Loading payment methods…</div></div>
       </section>
     </div>
-  </section>
-</main>
+  </main>
+</div>
 {% endblock %}
-{% block extra_js %}<script type="module" src="{% static 'js/pages/business-payments.js' %}"></script>{% endblock %}
+{% block extra_js %}<script type="module" src="{% static 'js/pages/business-portal.js' %}"></script><script type="module" src="{% static 'js/pages/business-payments.js' %}"></script>{% endblock %}

@@ -68,7 +68,8 @@ class Command(BaseCommand):
 
         self.stdout.write(
             self.style.SUCCESS(
-                f"Seeded {Permission.objects.count()} permissions and "
-                f"{PlatformRole.objects.count()} platform role templates."
+                f"Seeded {Permission.objects.count()} permissions, "
+                f"{PlatformRole.objects.count()} platform role templates, "
+                "and synchronized existing business access profiles."
             )
         )
