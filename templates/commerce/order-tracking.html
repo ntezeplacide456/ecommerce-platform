@@ -1,10 +1,10 @@
 {% extends "layouts/marketplace.html" %}
 {% load static %}
-{% block title %}Track {{ order.number }} — Gura Go{% endblock %}
+{% block title %}Track {{ order_id }} — Gura Go{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/customer-workspace.css' %}">{% endblock %}
 {% block content %}
-<section class="container section customer-page" data-customer-tracking data-order-id="{{ order.id }}">
-  <header class="customer-page__header"><div><p class="eyebrow">ORDER TRACKING</p><h1 class="h1">Order {{ order.number }}</h1><p class="text-muted">{{ order.business.name }} · Placed {{ order.created_at|date:"M j, Y" }}</p></div><a class="btn btn--ghost" href="/account/orders/">All orders</a></header>
+<section class="container section customer-page" data-customer-tracking data-order-id="{{ order_id }}">
+  <header class="customer-page__header"><div><p class="eyebrow">ORDER TRACKING</p><h1 class="h1">Order {{ order.number }}</h1><p class="text-muted">Order details and payment progress</p></div><a class="btn btn--ghost" href="/account/orders/">All orders</a></header>
   <div class="customer-tracking-grid"><section class="card stack"><h2 class="h3">Order progress</h2><div data-order-progress>Loading order status…</div><div class="customer-order-items" data-tracking-items></div></section><aside class="card stack"><h2 class="h3">Payment</h2><div data-order-payment-status>Loading payment status…</div><a class="btn btn--primary" href="/orders/{{ order.id }}/pay/" data-track-pay>View payment instructions</a><h2 class="h3 customer-form__section-title">Delivery address</h2><div data-tracking-address></div></aside></div>
 </section>
 {% endblock %}
