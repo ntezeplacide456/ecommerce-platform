@@ -157,9 +157,15 @@ def set_product_publication(*, business, user, product, action, request=None):
         product.archived_at = timezone.now()
 
     product.updated_by = user
-    product.save(update_fields=[
-        "publication_status", "published_at", "archived_at", "updated_by", "updated_at"
-    ])
+    product.save(
+        update_fields=[
+            "publication_status",
+            "published_at",
+            "archived_at",
+            "updated_by",
+            "updated_at",
+        ]
+    )
     create_audit_log(
         actor=user,
         business=business,
