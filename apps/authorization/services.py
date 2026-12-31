@@ -14,9 +14,9 @@ def invalidate_business_role_permissions(role):
         invalidate_business_permissions(user_id, role.business_id)
 
 
-def has_business_permission(user, business, permission_code):
+def get_business_permissions(user, business):
     if not user or not user.is_authenticated or not user.is_active or not business:
-        return False
+        return frozenset()
     cache_key = f"biz-permissions:{business.id}:{user.id}"
     permissions = cache.get(cache_key)
     if permissions is None:
@@ -30,16 +30,21 @@ def has_business_permission(user, business, permission_code):
             .prefetch_related("role__permissions")
             .first()
         )
-        if membership is None or membership.role is None:
-            permissions = set()
-        else:
-            permissions = {
+        permissions = (
+            {
                 permission.code
                 for permission in membership.role.permissions.all()
                 if not permission.is_platform_permission
             }
+            if membership and membership.role
+            else set()
+        )
         cache.set(cache_key, permissions, timeout=60)
-    return permission_code in permissions
+    return frozenset(permissions)
+
+
+def has_business_permission(user, business, permission_code):
+    return permission_code in get_business_permissions(user, business)
 
 
 def has_platform_permission(user, permission_code):
