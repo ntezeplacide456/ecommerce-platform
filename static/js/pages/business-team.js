@@ -76,10 +76,15 @@ if (root) {
       }
 
       roleSelect.replaceChildren(el("option", "Select access profile"));
-      for (const role of roles) {
-        const option = el("option", accessLabels[role.name] || role.description || "Custom access profile");
-        option.value = role.id;
-        roleSelect.append(option);
+      if (results[2].status === "fulfilled") {
+        for (const role of roles) {
+          const option = el("option", accessLabels[role.name] || role.description || "Custom access profile");
+          option.value = role.id;
+          roleSelect.append(option);
+        }
+      } else {
+        const inviteSection = form?.closest("[data-permission]");
+        if (inviteSection) inviteSection.hidden = true;
       }
     } catch (error) {
       if (handleError(error)) return;
