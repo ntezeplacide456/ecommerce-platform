@@ -11,16 +11,9 @@ class ProductVariant(models.Model):
     )
     sku = models.CharField(max_length=100)
     barcode = models.CharField(max_length=100, blank=True)
-    price_adjustment = models.DecimalField(
-        max_digits=14,
-        decimal_places=2,
-        default=0,
-    )
+    price_adjustment = models.DecimalField(max_digits=14, decimal_places=2, default=0)
     explicit_price = models.DecimalField(
-        max_digits=14,
-        decimal_places=2,
-        null=True,
-        blank=True,
+        max_digits=14, decimal_places=2, null=True, blank=True,
         validators=[MinValueValidator(0)],
     )
     weight = models.DecimalField(max_digits=10, decimal_places=3, null=True, blank=True)
@@ -31,14 +24,17 @@ class ProductVariant(models.Model):
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(
-                fields=("product", "sku"),
-                name="unique_variant_sku_per_product",
-            ),
+            models.UniqueConstraint(fields=("product", "sku"), name="unique_variant_sku_per_product"),
         ]
         indexes = [
             models.Index(fields=("product", "is_active"), name="variant_product_active_idx"),
         ]
+
+    def save(self, *args, **kwargs):
+        if not self.sku:
+            product_prefix = str(self.product_id).replace("-", "")[:6].upper()
+            self.sku = f"VAR-{product_prefix}-{uuid.uuid4().hex[:8].upper()}"
+        super().save(*args, **kwargs)
 
 
 class VariantAttributeValue(models.Model):
@@ -47,16 +43,11 @@ class VariantAttributeValue(models.Model):
         ProductVariant, on_delete=models.CASCADE, related_name="attribute_values"
     )
     attribute_value = models.ForeignKey(
-        "attributes.AttributeValue",
-        on_delete=models.PROTECT,
-        related_name="variant_links",
+        "attributes.AttributeValue", on_delete=models.PROTECT, related_name="variant_links"
     )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(
-                fields=("variant", "attribute_value"),
-                name="unique_variant_attribute_value",
-            ),
+            models.UniqueConstraint(fields=("variant", "attribute_value"), name="unique_variant_attribute_value"),
         ]
