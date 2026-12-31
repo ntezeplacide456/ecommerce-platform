@@ -18,6 +18,15 @@ if (root) {
   async function load() {
     try {
       const data = await getOrderPaymentInstructions(orderId);
+      const number = root.querySelector("[data-payment-order-number]");
+      if (number) number.textContent = `Order ${data.order_number}`;
+      const amount = form.elements.amount;
+      if (amount) {
+        amount.value = data.amount_due;
+        amount.setAttribute("aria-label", `Amount paid in ${data.currency}`);
+        const label = form.querySelector('label[for="payment-amount"] span');
+        if (label) label.textContent = `Amount paid (${data.currency})`;
+      }
       const methods = new Map();
       instructionsEl.replaceChildren();
       for (const item of data.items || []) {
