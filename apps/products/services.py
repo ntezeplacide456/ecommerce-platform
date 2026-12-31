@@ -1,6 +1,5 @@
 from django.core.cache import cache
 from django.db import transaction
-from django.db.models import Q
 from django.utils import timezone
 from django.utils.text import slugify
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -69,7 +68,6 @@ def assign_categories(product, category_ids):
 
     categories = list(
         Category.objects.filter(
-            Q(business=product.business) | Q(business__isnull=True),
             id__in=unique_ids,
             publication_status__in=[
                 Category.PublicationStatus.PUBLISHED,
@@ -79,7 +77,7 @@ def assign_categories(product, category_ids):
     )
     if len(categories) != len(unique_ids):
         raise ValidationError(
-            {"category_ids": "Select valid platform categories or categories assigned to this business."}
+            {"category_ids": "Select valid categories from the shared platform taxonomy."}
         )
 
     category_map = {category.id: category for category in categories}
