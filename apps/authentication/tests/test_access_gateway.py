@@ -58,6 +58,7 @@ def test_business_login_routes_to_business_workspace_without_exposing_role_name(
     assert len(payload["businesses"]) == 1
     assert "roles" not in payload["businesses"][0]
     assert "role" not in payload["businesses"][0]
+    assert "product.create" in payload["businesses"][0]["capabilities"]
 
 
 @pytest.mark.django_db
@@ -115,3 +116,22 @@ def test_business_portal_shell_uses_jwt_api_for_authorization():
 
     assert page.status_code == 200
     assert dashboard.status_code == 401
+
+
+@pytest.mark.django_db
+def test_superuser_is_routed_to_platform_portal():
+    user = User.objects.create_superuser(
+        email="root-gateway@example.com",
+        password="StrongPassword123!",
+    )
+
+    response = APIClient().post(
+        "/api/v1/auth/login/",
+        {"email": user.email, "password": "StrongPassword123!"},
+        format="json",
+    )
+
+    assert response.status_code == 200
+    assert response.data["user"]["destination"] == "/platform/"
+    assert "roles" not in response.data["user"]
+    assert "is_platform_admin" not in response.data["user"]
