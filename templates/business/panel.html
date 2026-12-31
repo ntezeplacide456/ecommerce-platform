@@ -1,0 +1,52 @@
+{% extends "layouts/marketplace.html" %}
+{% load static %}
+{% block title %}Business panel — {{ business.name }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/business-panel.css' %}">{% endblock %}
+{% block content %}
+<div class="business-panel" data-business-panel data-business-id="{{ business.id }}">
+  <aside class="business-panel__sidebar" aria-label="Business navigation">
+    <a class="business-panel__brand" href="/">Gura Go <span>Business</span></a>
+    <div class="business-panel__business">{{ business.name }}</div>
+    <nav class="business-panel__nav">
+      {% if permissions.business.view %}<a href="/businesses/{{ business.id }}/manage/" aria-current="page">Overview</a>{% endif %}
+      {% if permissions.product.view %}<a href="/businesses/{{ business.id }}/products/">Products</a>{% endif %}
+      {% if permissions.order.view %}<a href="/api/v1/businesses/{{ business.id }}/orders/">Orders</a>{% endif %}
+      {% if permissions.payment.verify %}<a href="/api/v1/businesses/{{ business.id }}/payments/">Payment reviews</a>{% endif %}
+      {% if permissions.payment.manage %}<a href="/businesses/{{ business.id }}/manage/payments/">Payment settings</a>{% endif %}
+      {% if permissions.inventory.view %}<a href="/businesses/{{ business.id }}/inventory/">Inventory</a>{% endif %}
+      {% if permissions.member.view %}<a href="/api/v1/businesses/{{ business.id }}/members/">Members</a>{% endif %}
+      {% if permissions.role.view %}<a href="/api/v1/businesses/{{ business.id }}/roles/">Roles &amp; access</a>{% endif %}
+      {% if permissions.business.update %}<a href="/businesses/{{ business.id }}/settings/">Business settings</a>{% endif %}
+    </nav>
+    <div class="business-panel__sidebar-foot"><a href="/businesses/{{ business.id }}/">View storefront</a></div>
+  </aside>
+  <main class="business-panel__main">
+    <header class="business-panel__topbar">
+      <div><p class="business-panel__eyebrow">Business workspace</p><h1>Overview</h1><p>Manage your business operations from one place.</p></div>
+      <span class="business-panel__status">{{ business.approval_status|title }}</span>
+    </header>
+    {% if business.approval_status != "APPROVED" %}
+      <div class="business-panel__notice"><strong>Your business is {{ business.approval_status|lower }}.</strong> Some storefront and sales features may remain unavailable until approval.</div>
+    {% endif %}
+    <section class="business-panel__stats" data-dashboard-stats aria-live="polite">
+      {% if permissions.product.view %}<article class="business-panel__stat"><span>Products</span><strong data-stat="products.total">—</strong><small data-stat="products.published">Loading published…</small></article>{% endif %}
+      {% if permissions.order.view %}<article class="business-panel__stat"><span>Orders</span><strong data-stat="orders.total">—</strong><small data-stat="orders.awaiting_payment">Loading pending…</small></article>{% endif %}
+      {% if permissions.payment.verify %}<article class="business-panel__stat"><span>Payments to review</span><strong data-stat="payments.awaiting_review">—</strong><small>Manual verification required</small></article>{% endif %}
+      {% if permissions.order.view %}<article class="business-panel__stat"><span>Completed order value</span><strong data-stat="orders.completed_value">—</strong><small>RWF completed orders</small></article>{% endif %}
+    </section>
+    <section class="business-panel__content">
+      <div class="business-panel__section-head"><div><h2>Workspace shortcuts</h2><p>Only tools available to your account are shown.</p></div></div>
+      <div class="business-panel__actions">
+        {% if permissions.product.create %}<a class="business-panel__action" href="/businesses/{{ business.id }}/products/"><strong>Manage products</strong><span>Create, update and publish your catalogue.</span></a>{% endif %}
+        {% if permissions.order.view %}<a class="business-panel__action" href="/api/v1/businesses/{{ business.id }}/orders/"><strong>View orders</strong><span>Track incoming customer orders.</span></a>{% endif %}
+        {% if permissions.payment.verify %}<a class="business-panel__action" href="/api/v1/businesses/{{ business.id }}/payments/"><strong>Review payments</strong><span>Verify or reject customer payment submissions.</span></a>{% endif %}
+        {% if permissions.payment.manage %}<a class="business-panel__action" href="/businesses/{{ business.id }}/manage/payments/"><strong>Payment instructions</strong><span>Manage mobile money and MoMo Pay details.</span></a>{% endif %}
+        {% if permissions.business.update %}<a class="business-panel__action" href="/businesses/{{ business.id }}/settings/"><strong>Business profile</strong><span>Update business information and details.</span></a>{% endif %}
+        {% if permissions.member.view %}<a class="business-panel__action" href="/api/v1/businesses/{{ business.id }}/members/"><strong>Access &amp; membership</strong><span>Review membership and assigned roles.</span></a>{% endif %}
+      </div>
+      <p class="business-panel__load-error" data-dashboard-error role="status"></p>
+    </section>
+  </main>
+</div>
+{% endblock %}
+{% block extra_js %}<script type="module" src="{% static 'js/pages/business-panel.js' %}"></script>{% endblock %}
