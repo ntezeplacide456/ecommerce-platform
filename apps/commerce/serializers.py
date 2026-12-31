@@ -5,18 +5,25 @@ from .models import Cart, CartItem, Order, OrderItem
 class CartItemSerializer(serializers.ModelSerializer):
     product_name = serializers.CharField(source="product.name", read_only=True)
     unit_price = serializers.DecimalField(source="product.base_price", max_digits=14, decimal_places=2, read_only=True)
+    line_total = serializers.SerializerMethodField()
+    business_id = serializers.UUIDField(source="cart.business_id", read_only=True)
+
+    def get_line_total(self, obj):
+        return str(obj.product.base_price * obj.quantity)
     class Meta:
         model = CartItem
-        fields = ("id", "product", "product_name", "unit_price", "quantity", "updated_at")
+        fields = ("id", "product", "product_name", "unit_price", "quantity", "line_total", "business_id", "updated_at")
         read_only_fields = ("id", "product_name", "unit_price", "updated_at")
 
 
 class CartSerializer(serializers.ModelSerializer):
     items = CartItemSerializer(many=True, read_only=True)
     subtotal = serializers.SerializerMethodField()
+    business_name = serializers.CharField(source="business.name", read_only=True)
+    business_slug = serializers.CharField(source="business.slug", read_only=True)
     class Meta:
         model = Cart
-        fields = ("id", "business", "currency", "status", "items", "subtotal", "created_at", "updated_at")
+        fields = ("id", "business", "business_name", "business_slug", "currency", "status", "items", "subtotal", "created_at", "updated_at")
     def get_subtotal(self, obj):
         return str(sum((item.product.base_price * item.quantity for item in obj.items.all()), start=0))
 
