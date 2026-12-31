@@ -1,12 +1,11 @@
 import pytest
 from django.core.cache import cache
+from django.core.management import call_command
 from rest_framework.test import APIClient
 
 from apps.accounts.models import User
 from apps.authorization.models import PlatformRole
 from apps.businesses.services import register_business
-from django.core.management import call_command
-
 
 
 @pytest.fixture(autouse=True)
