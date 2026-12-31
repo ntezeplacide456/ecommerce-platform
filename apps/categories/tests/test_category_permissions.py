@@ -47,9 +47,7 @@ def test_category_tree_uses_canonical_category_view_permission():
             "city": "Kigali",
         },
     )
-    second_response = client.get(
-        f"/api/v1/businesses/{second_business.id}/categories/tree/"
-    )
+    second_response = client.get(f"/api/v1/businesses/{second_business.id}/categories/tree/")
     assert second_response.status_code == 200
     assert second_response.data[0]["name"] == "Electronics"
 
