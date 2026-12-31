@@ -28,7 +28,7 @@ if (root) {
           section.append(el("p", "The business has not configured payment instructions for this product.", "text-muted"));
         }
         for (const method of item.payment_methods || []) {
-          methods.set(method.id, method);
+          if (method.scope === "BUSINESS" || (data.items || []).length === 1) methods.set(method.id, method);
           const detail = method.method_type === "MOMO_PAY"
             ? `MoMo Pay code: ${method.payment_code} — ${method.recipient_name}`
             : `Send to ${method.phone_number} — ${method.recipient_name}`;
