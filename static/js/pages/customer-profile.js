@@ -1,4 +1,4 @@
-import { getMyProfile, updateMyProfile } from "../api/commerce.api.js";
+import { getMyProfile, updateMyProfile, changeMyPassword } from "../api/commerce.api.js";
 
 const root = document.querySelector("[data-customer-profile]");
 if (root) {
@@ -31,6 +31,30 @@ if (root) {
       initials.textContent = [result.first_name, result.last_name].filter(Boolean).map((v) => v[0]).join("").toUpperCase() || "GG";
     } catch (error) { message.textContent = error.message || "Could not save your profile."; }
     finally { save.disabled = false; save.textContent = "Save changes"; }
+  });
+  const passwordForm = root.querySelector("[data-password-form]");
+  const passwordMessage = root.querySelector("[data-password-message]");
+  const passwordSave = root.querySelector("[data-password-save]");
+  passwordForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (passwordForm.elements.password.value !== passwordForm.elements.password_confirm.value) {
+      passwordMessage.textContent = "The new passwords do not match."; return;
+    }
+    passwordSave.disabled = true; passwordSave.textContent = "Updating…"; passwordMessage.textContent = "";
+    const values = new FormData(passwordForm);
+    try {
+      const result = await changeMyPassword({
+        current_password: values.get("current_password"),
+        password: values.get("password"),
+        password_confirm: values.get("password_confirm"),
+      });
+      passwordMessage.textContent = result.detail || "Password updated. Please sign in again if prompted.";
+      passwordForm.reset();
+    } catch (error) {
+      passwordMessage.textContent = error.message || "Could not update your password.";
+    } finally {
+      passwordSave.disabled = false; passwordSave.textContent = "Update password";
+    }
   });
   load();
 }
