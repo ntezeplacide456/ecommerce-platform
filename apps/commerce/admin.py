@@ -1,5 +1,13 @@
 from django.contrib import admin
-from .models import Cart, CartItem, OfflinePaymentMethod, OfflinePaymentSubmission, Order, OrderItem
+
+from .models import (
+    Cart,
+    CartItem,
+    OfflinePaymentMethod,
+    OfflinePaymentSubmission,
+    Order,
+    OrderItem,
+)
 
 
 class CartItemInline(admin.TabularInline):
@@ -19,21 +27,42 @@ class CartAdmin(admin.ModelAdmin):
 class OrderItemInline(admin.TabularInline):
     model = OrderItem
     extra = 0
-    readonly_fields = ("product", "product_name", "sku", "quantity", "unit_price", "line_total")
+    readonly_fields = (
+        "product", "product_name", "sku", "quantity", "unit_price", "line_total"
+    )
 
 
 class OfflinePaymentSubmissionInline(admin.TabularInline):
     model = OfflinePaymentSubmission
     extra = 0
-    readonly_fields = ("payment_method", "customer", "amount", "transaction_reference", "status", "reviewed_by", "reviewed_at")
+    readonly_fields = (
+        "payment_method",
+        "customer",
+        "amount",
+        "transaction_reference",
+        "status",
+        "reviewed_by",
+        "reviewed_at",
+    )
 
 
 @admin.register(Order)
 class OrderAdmin(admin.ModelAdmin):
-    list_display = ("number", "business", "customer", "status", "grand_total", "currency", "created_at")
+    list_display = (
+        "number", "business", "customer", "status", "grand_total", "currency", "created_at"
+    )
     list_filter = ("status", "currency", "created_at")
     search_fields = ("number", "business__name", "customer__email")
-    readonly_fields = ("number", "business", "customer", "subtotal", "shipping_total", "grand_total", "created_at", "updated_at")
+    readonly_fields = (
+        "number",
+        "business",
+        "customer",
+        "subtotal",
+        "shipping_total",
+        "grand_total",
+        "created_at",
+        "updated_at",
+    )
     inlines = (OrderItemInline, OfflinePaymentSubmissionInline)
 
 
@@ -49,4 +78,13 @@ class OfflinePaymentSubmissionAdmin(admin.ModelAdmin):
     list_display = ("order", "amount", "transaction_reference", "status", "created_at")
     list_filter = ("status", "created_at")
     search_fields = ("order__number", "transaction_reference", "customer__email")
-    readonly_fields = ("order", "payment_method", "customer", "amount", "payer_phone", "transaction_reference", "proof_url", "created_at")
+    readonly_fields = (
+        "order",
+        "payment_method",
+        "customer",
+        "amount",
+        "payer_phone",
+        "transaction_reference",
+        "proof_url",
+        "created_at",
+    )
