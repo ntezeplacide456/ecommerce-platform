@@ -30,7 +30,7 @@ if (root) {
   function render(carts) {
     groups.replaceChildren();
     let itemCount = 0;
-    let total = 0;
+    const totalsByCurrency = new Map();
     for (const cart of carts) {
       const section = node("section", undefined, "customer-cart-business");
       const header = node("header", undefined, "customer-cart-business__header");
@@ -41,7 +41,7 @@ if (root) {
       const list = node("div", undefined, "customer-cart-items");
       for (const item of cart.items) {
         itemCount += Number(item.quantity);
-        total += Number(item.unit_price) * Number(item.quantity);
+        totalsByCurrency.set(cart.currency, (totalsByCurrency.get(cart.currency) || 0) + Number(item.unit_price) * Number(item.quantity));
         const row = node("article", undefined, "customer-cart-item");
         const details = node("div", undefined, "customer-cart-item__details");
         details.append(node("strong", item.product_name), node("span", money(item.unit_price, cart.currency)));
@@ -93,7 +93,9 @@ if (root) {
     }
     root.querySelector("[data-cart-business-count]").textContent = String(carts.length);
     root.querySelector("[data-cart-item-count]").textContent = String(itemCount);
-    root.querySelector("[data-cart-total]").textContent = carts.length ? money(total, carts[0].currency) : money(0);
+    root.querySelector("[data-cart-total]").textContent = totalsByCurrency.size
+      ? [...totalsByCurrency.entries()].map(([currency, amount]) => money(amount, currency)).join(" · ")
+      : money(0);
   }
   load();
 }
