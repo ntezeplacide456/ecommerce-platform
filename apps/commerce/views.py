@@ -97,7 +97,7 @@ class CheckoutView(APIView):
 class CustomerOrderListView(APIView):
     permission_classes = [IsAuthenticated]
     def get(self, request):
-        orders = Order.objects.filter(customer=request.user).prefetch_related("items").order_by("-created_at")
+        orders = Order.objects.filter(customer=request.user).prefetch_related("items", "payment_submissions").order_by("-created_at")
         return Response(OrderSerializer(orders, many=True).data)
 
 
