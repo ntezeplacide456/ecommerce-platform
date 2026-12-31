@@ -12,7 +12,6 @@ from apps.authorization.models import Permission, Role
 from apps.authorization.services import (
     has_business_permission,
     has_platform_permission,
-    invalidate_business_permissions,
     invalidate_business_role_permissions,
 )
 from .models import Business
