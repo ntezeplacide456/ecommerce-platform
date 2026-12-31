@@ -59,7 +59,7 @@ def has_platform_permission(user, permission_code):
 
 
 def get_user_access_payload(user):
-    """Return permitted destinations without disclosing internal role names."""
+    """Resolve portal access without exposing internal role names or user types."""
     from apps.authorization.models import PlatformRole
 
     has_platform_access = user.is_superuser or PlatformRole.objects.filter(
@@ -67,27 +67,40 @@ def get_user_access_payload(user):
         permissions__is_platform_permission=True,
     ).exists()
 
-    memberships = list(
+    memberships = (
         BusinessMembership.objects.filter(
             user=user,
             status=BusinessMembership.Status.ACTIVE,
-            role__permissions__is_platform_permission=False,
         )
-        .select_related("business")
-        .distinct()
+        .select_related("business", "role")
+        .prefetch_related("role__permissions")
         .order_by("created_at")
     )
-    businesses = [
-        {
-            "id": str(membership.business_id),
-            "name": membership.business.name,
-            "slug": membership.business.slug,
-            "membership_status": membership.status,
-            "approval_status": membership.business.approval_status,
-            "publication_status": membership.business.publication_status,
-        }
-        for membership in memberships
-    ]
+
+    businesses = []
+    for membership in memberships:
+        if membership.role is None:
+            continue
+        capabilities = sorted(
+            {
+                permission.code
+                for permission in membership.role.permissions.all()
+                if not permission.is_platform_permission
+            }
+        )
+        if not capabilities:
+            continue
+        businesses.append(
+            {
+                "id": str(membership.business_id),
+                "name": membership.business.name,
+                "slug": membership.business.slug,
+                "membership_status": membership.status,
+                "approval_status": membership.business.approval_status,
+                "publication_status": membership.business.publication_status,
+                "capabilities": capabilities,
+            }
+        )
 
     if has_platform_access:
         destination = "/platform/"
@@ -98,7 +111,4 @@ def get_user_access_payload(user):
     else:
         destination = "/account/profile/"
 
-    return {
-        "businesses": businesses,
-        "destination": destination,
-    }
+    return {"businesses": businesses, "destination": destination}
