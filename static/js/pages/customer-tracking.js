@@ -46,7 +46,9 @@ if (root) {
         node("p", [address.address_line1, address.city, address.district, address.province, address.country].filter(Boolean).join(", ")),
         node("p", address.delivery_notes || "")
       );
-      root.querySelector("[data-track-pay]").hidden = order.status !== "PENDING_PAYMENT";
+      const payLink = root.querySelector("[data-track-pay]");
+      payLink.href = `/orders/${encodeURIComponent(order.id)}/pay/`;
+      payLink.hidden = order.status !== "PENDING_PAYMENT";
     } catch (error) {
       const progress = root.querySelector("[data-order-progress]");
       progress.textContent = error.message || "Could not load order tracking.";
