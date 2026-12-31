@@ -22,55 +22,48 @@ class VariantListCreateView(APIView):
     def post(self, request, business_id, product_id):
         business = get_object_or_404(Business, pk=business_id)
         product = get_object_or_404(Product, pk=product_id, business=business)
+        if product.product_type != Product.ProductType.VARIABLE:
+            raise ValidationError({"product": "Variants can only be added to variable products."})
         if not has_business_permission(request.user, business, "variant.create"):
             raise PermissionDenied("Not authorized to create variants.")
+
         serializer = VariantSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        attribute_ids = serializer.validated_data.pop("attribute_value_ids", [])
-        if ProductVariant.objects.filter(
-            product=product, sku=serializer.validated_data["sku"]
-        ).exists():
-            raise ValidationError({"sku": "Variant SKU already exists."})
+        validated = dict(serializer.validated_data)
+        attribute_ids = validated.pop("attribute_value_ids", [])
         values = list(
             AttributeValue.objects.filter(
-                id__in=attribute_ids,
-                attribute__business=business,
+                id__in=attribute_ids, attribute__business=business
             ).select_related("attribute")
         )
         if len(values) != len(set(attribute_ids)):
             raise ValidationError(
                 {"attribute_value_ids": "Attribute values must belong to this business."}
             )
-        business_variant_skus = ProductVariant.objects.filter(
-            product__business=business,
-            sku=serializer.validated_data["sku"],
-        ).exists()
-        if business_variant_skus:
-            raise ValidationError({"sku": "Variant SKU already exists in this business."})
-        variant = ProductVariant.objects.create(product=product, **serializer.validated_data)
+        attributes = [value.attribute_id for value in values]
+        if len(attributes) != len(set(attributes)):
+            raise ValidationError(
+                {"attribute_value_ids": "Select only one value for each attribute."}
+            )
+
+        variant = ProductVariant.objects.create(product=product, **validated)
         for value in values:
             VariantAttributeValue.objects.create(variant=variant, attribute_value=value)
-        existing_signatures = set()
-        for existing in ProductVariant.objects.filter(product=product).prefetch_related(
-            "attribute_values"
-        ):
-            existing_signatures.add(
-                tuple(
-                    sorted(str(item.attribute_value_id) for item in existing.attribute_values.all())
-                )
-            )
+
         signature = tuple(sorted(str(value.id) for value in values))
-        duplicate_count = sum(1 for item in existing_signatures if item == signature)
-        if duplicate_count > 1:
-            variant.delete()
-            raise ValidationError({"detail": "Duplicate variant combination is not allowed."})
+        duplicates = []
+        for existing in ProductVariant.objects.filter(product=product).exclude(pk=variant.pk).prefetch_related("attribute_values"):
+            existing_signature = tuple(sorted(
+                str(link.attribute_value_id) for link in existing.attribute_values.all()
+            ))
+            if existing_signature == signature:
+                duplicates.append(existing.pk)
+        if duplicates:
+            raise ValidationError({"attribute_value_ids": "This attribute combination already exists."})
+
         create_audit_log(
-            actor=request.user,
-            business=business,
-            action="variant.created",
-            target=variant,
-            new={"sku": variant.sku},
-            request=request,
+            actor=request.user, business=business, action="variant.created",
+            target=variant, new={"sku": variant.sku}, request=request,
         )
         return Response(VariantSerializer(variant).data, status=201)
 
@@ -80,7 +73,10 @@ class VariantListCreateView(APIView):
         if not has_business_permission(request.user, business, "variant.view"):
             raise PermissionDenied("Not authorized to view variants.")
         return Response(
-            VariantSerializer(ProductVariant.objects.filter(product=product), many=True).data
+            VariantSerializer(
+                ProductVariant.objects.filter(product=product).prefetch_related("attribute_values"),
+                many=True,
+            ).data
         )
 
 
@@ -100,12 +96,8 @@ class VariantDetailView(APIView):
             setattr(variant, field, value)
         variant.save()
         create_audit_log(
-            actor=request.user,
-            business=business,
-            action="variant.updated",
-            target=variant,
-            new={"sku": variant.sku},
-            request=request,
+            actor=request.user, business=business, action="variant.updated",
+            target=variant, new={"sku": variant.sku}, request=request,
         )
         return Response(VariantSerializer(variant).data)
 
