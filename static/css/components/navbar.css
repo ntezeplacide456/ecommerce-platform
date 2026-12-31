@@ -94,3 +94,5 @@
 .navbar__category-link:hover {
   background: var(--color-surface);
 }
+.navbar__actions [data-guest-nav],.navbar__actions [data-authenticated-nav]{display:flex;align-items:center;gap:14px}
+.navbar__actions [hidden]{display:none!important}
