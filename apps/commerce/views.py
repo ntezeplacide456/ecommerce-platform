@@ -414,6 +414,7 @@ def customer_order_payment_page(request, order_id):
 
 class CustomerCartView(APIView):
     """Return the signed-in customer's active carts grouped by business."""
+
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
