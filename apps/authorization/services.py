@@ -71,6 +71,8 @@ def get_user_access_payload(user):
             "name": membership.business.name,
             "slug": membership.business.slug,
             "membership_status": membership.status,
+            "approval_status": membership.business.approval_status,
+            "publication_status": membership.business.publication_status,
         }
         for membership in memberships
     ]
