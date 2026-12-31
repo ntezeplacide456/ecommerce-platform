@@ -24,7 +24,7 @@ if (root) {
       if (amount) {
         amount.value = data.amount_due;
         amount.setAttribute("aria-label", `Amount paid in ${data.currency}`);
-        const label = form.querySelector('label[for="payment-amount"] span');
+        const label = form.querySelector("[data-payment-amount-label]");
         if (label) label.textContent = `Amount paid (${data.currency})`;
       }
       const methods = new Map();
