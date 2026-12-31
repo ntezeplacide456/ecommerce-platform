@@ -24,7 +24,7 @@ if (root) {
         title.append(node("span", order.number, "eyebrow"), node("h2", order.business_name || "Business order", "h3"), node("small", new Date(order.created_at).toLocaleDateString()));
         head.append(title, node("span", label(order.status), `customer-status customer-status--${order.status.toLowerCase()}`));
         const summary = node("div", undefined, "customer-order-card__summary");
-        summary.append(node("span", `${(order.items || []).length} product line(s)`), node("strong", money(order.grand_total, order.currency)));
+        summary.append(node("span", `${(order.items || []).length} product line(s) · Payment: ${({ NOT_SUBMITTED: "Not submitted", SUBMITTED: "Awaiting verification", VERIFIED: "Verified", REJECTED: "Rejected" }[order.payment_status] || order.payment_status)}`), node("strong", money(order.grand_total, order.currency)));
         const actions = node("div", undefined, "customer-order-card__actions");
         const track = node("a", "Track order", "btn btn--secondary btn--sm"); track.href = `/account/orders/${encodeURIComponent(order.id)}/`;
         actions.append(track);
