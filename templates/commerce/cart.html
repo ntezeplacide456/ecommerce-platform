@@ -1,0 +1,12 @@
+{% extends "layouts/marketplace.html" %}
+{% load static %}
+{% block title %}Your shopping cart — Gura Go{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/customer-workspace.css' %}">{% endblock %}
+{% block content %}
+<section class="container section customer-page" data-customer-cart>
+  <header class="customer-page__header"><div><p class="eyebrow">YOUR SHOPPING</p><h1 class="h1">Shopping cart</h1><p class="text-muted">Your items stay organised by the businesses selling them.</p></div><a class="btn btn--ghost" href="/catalog/">Continue shopping</a></header>
+  <div class="customer-cart-layout"><div class="customer-cart-groups" data-cart-groups><div class="customer-loading">Loading your cart…</div></div><aside class="customer-summary card" data-cart-summary><h2 class="h3">Cart summary</h2><div class="customer-summary__line"><span>Businesses</span><strong data-cart-business-count>—</strong></div><div class="customer-summary__line"><span>Items</span><strong data-cart-item-count>—</strong></div><div class="customer-summary__total"><span>Subtotal</span><strong data-cart-total>—</strong></div><p class="text-muted customer-summary__note">Delivery charges, if any, are confirmed by each business during checkout.</p></aside></div>
+  <p class="customer-feedback" role="status" aria-live="polite" data-cart-message></p>
+</section>
+{% endblock %}
+{% block extra_js %}<script type="module" src="{% static 'js/pages/customer-cart.js' %}"></script>{% endblock %}
