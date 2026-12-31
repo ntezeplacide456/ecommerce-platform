@@ -68,9 +68,7 @@ def test_platform_access_has_priority_over_business_workspace():
         password="StrongPassword123!",
         email_verified=True,
     )
-    platform_role = PlatformRole.objects.get(
-        name=PlatformRole.Name.PLATFORM_ADMINISTRATOR
-    )
+    platform_role = PlatformRole.objects.get(name=PlatformRole.Name.PLATFORM_ADMINISTRATOR)
     platform_role.users.add(user)
 
     response = APIClient().post(
