@@ -5,6 +5,7 @@ if (root) {
   const message = root.querySelector("[data-platform-message]");
   const stats = root.querySelector("[data-platform-stats]");
   const pending = root.querySelector("[data-pending-businesses]");
+  const platformCapabilities = new Set();
 
   const login = () => window.location.replace(`/login/?next=${encodeURIComponent(window.location.pathname)}`);
   const node = (tag, text, className) => {
@@ -41,6 +42,7 @@ if (root) {
           window.location.replace(user.destination || "/access/");
           return null;
         }
+        (user.platform_capabilities || []).forEach((code) => platformCapabilities.add(code));
         return Promise.allSettled([
           apiGet("/platform/overview/"),
           apiGet("/platform/businesses/pending/"),
@@ -88,6 +90,8 @@ if (root) {
             ));
             const approve = node("button", "Approve", "portal-button portal-button--primary");
             approve.type = "button";
+            approve.hidden = !platformCapabilities.has("*")
+              && !platformCapabilities.has("platform.business.approve");
             approve.addEventListener("click", async () => {
               approve.disabled = true;
               try {
@@ -104,6 +108,8 @@ if (root) {
             });
             const reject = node("button", "Reject", "portal-button portal-button--quiet");
             reject.type = "button";
+            reject.hidden = !platformCapabilities.has("*")
+              && !platformCapabilities.has("platform.business.reject");
             reject.addEventListener("click", async () => {
               const reason = window.prompt("Reason for rejecting this business application:");
               if (!reason?.trim()) return;
