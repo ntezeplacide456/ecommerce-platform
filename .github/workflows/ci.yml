@@ -16,7 +16,7 @@ jobs:
         env:
           POSTGRES_DB: ecommerce
           POSTGRES_USER: ecommerce
-          POSTGRES_PASSWORD: test-password
+          POSTGRES_PASSWORD: change-me
         ports:
           - 5432:5432
         options: >-
@@ -38,7 +38,7 @@ jobs:
       DJANGO_SECRET_KEY: ci-only-not-a-production-secret
       POSTGRES_DB: ecommerce
       POSTGRES_USER: ecommerce
-      POSTGRES_PASSWORD: test-password
+      POSTGRES_PASSWORD: change-me
       POSTGRES_HOST: 127.0.0.1
       POSTGRES_PORT: 5432
       REDIS_CACHE_URL: redis://127.0.0.1:6379/11
@@ -58,7 +58,6 @@ jobs:
         run: |
           ruff check .
           mapfile -t changed_python_files < <(git diff --name-only origin/main...HEAD -- '*.py')
-          ruff format --diff "${changed_python_files[@]}" || true
           if (("${#changed_python_files[@]}" > 0)); then
             ruff format --check "${changed_python_files[@]}"
           else

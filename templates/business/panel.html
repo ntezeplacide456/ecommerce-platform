@@ -17,6 +17,8 @@
     <p class="business-nav__label">WORKSPACE</p>
     <nav class="business-nav">
       <a class="business-nav__link is-active" href="/businesses/{{ business_id }}/manage/" aria-current="page"><span class="business-nav__icon">▦</span>Overview</a>
+      <a class="business-nav__link" href="/businesses/{{ business_id }}/manage/products/" data-permission="product.view"><span class="business-nav__icon">◇</span>Products</a>
+      <a class="business-nav__link" href="/businesses/{{ business_id }}/manage/orders/" data-permission="order.view"><span class="business-nav__icon">▤</span>Orders</a>
       <a class="business-nav__link" href="/businesses/{{ business_id }}/manage/profile/" data-permission="business.update"><span class="business-nav__icon">⌂</span>Business profile</a>
       <a class="business-nav__link" href="/businesses/{{ business_id }}/manage/payments/" data-permission="payment.manage"><span class="business-nav__icon">◎</span>Payment settings</a>
     </nav>
@@ -60,6 +62,8 @@
       <section class="business-section">
         <div class="business-section__heading"><div><p class="business-eyebrow">WORKSPACE SERVICES</p><h2>Business operations</h2><p>Manage the settings and services available to this workspace.</p></div></div>
         <div class="business-quick-actions">
+          <a class="business-action-card" href="/businesses/{{ business_id }}/manage/products/" data-permission="product.view"><span class="business-action-card__icon">◇</span><span><strong>Products</strong><small>Create and publish your product catalogue.</small></span><b>→</b></a>
+          <a class="business-action-card" href="/businesses/{{ business_id }}/manage/orders/" data-permission="order.view"><span class="business-action-card__icon">▤</span><span><strong>Orders</strong><small>Review customer orders and payment progress.</small></span><b>→</b></a>
           <a class="business-action-card" href="/businesses/{{ business_id }}/manage/profile/" data-permission="business.update"><span class="business-action-card__icon">⌂</span><span><strong>Business profile</strong><small>Update contact and business information.</small></span><b>→</b></a>
           <a class="business-action-card" href="/businesses/{{ business_id }}/manage/payments/" data-permission="payment.manage"><span class="business-action-card__icon">◎</span><span><strong>Payment instructions</strong><small>Manage Mobile Money and MoMo Pay details.</small></span><b>→</b></a>
           <a class="business-action-card" href="/businesses/{{ business_id }}/" data-permission="business.view"><span class="business-action-card__icon">↗</span><span><strong>Public storefront</strong><small>See how customers view your business.</small></span><b>→</b></a>

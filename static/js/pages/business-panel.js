@@ -136,7 +136,7 @@ if (root) {
           return;
         }
         if (error.status === 403 || error.status === 404) {
-          window.location.assign("/workspace/");
+          window.location.assign("/access/");
           return;
         }
         if (errorNode) {

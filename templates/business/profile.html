@@ -4,7 +4,7 @@
 {% block body_class %}portal-page{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/business-portal.css' %}">{% endblock %}
 {% block body %}
-<main class="portal-shell" data-business-profile data-business-id="{{ business_id }}">
+<main id="main" class="portal-shell" data-business-profile data-business-id="{{ business_id }}">
   <header class="portal-header"><a class="portal-brand" href="/businesses/{{ business_id }}/manage/"><span class="portal-brand__mark">G</span><span>Gura<span>Go</span><small>BUSINESS</small></span></a><a class="portal-text-link" href="/businesses/{{ business_id }}/manage/">Back to overview</a></header>
   <section class="portal-content portal-content--narrow">
     <div class="portal-form-heading"><p class="portal-eyebrow">WORKSPACE SETTINGS</p><h1>Business profile</h1><p>Keep your business details accurate and up to date.</p></div>

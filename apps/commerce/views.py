@@ -189,11 +189,11 @@ class BusinessOrderListView(APIView):
             raise PermissionDenied("Not authorized to view business orders.")
         orders = (
             Order.objects.filter(business=business)
+            .select_related("business")
             .prefetch_related("items", "payment_submissions")
-            .order_by("-created_at")
+            .order_by("-created_at")[:100]
         )
         return Response(OrderSerializer(orders, many=True).data)
-
 
 
 class BusinessPaymentMethodsView(APIView):
@@ -413,9 +413,9 @@ def customer_order_payment_page(request, order_id):
     return render(request, "commerce/order-payment.html", {"order_id": str(order_id)})
 
 
-
 class CustomerCartView(APIView):
     """Return the signed-in customer's active carts grouped by business."""
+
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
