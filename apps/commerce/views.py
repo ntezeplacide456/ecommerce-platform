@@ -196,7 +196,6 @@ class BusinessOrderListView(APIView):
         return Response(OrderSerializer(orders, many=True).data)
 
 
-
 class BusinessPaymentMethodsView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -419,9 +418,9 @@ def customer_order_payment_page(request, order_id):
     return render(request, "commerce/order-payment.html", {"order_id": str(order_id)})
 
 
-
 class CustomerCartView(APIView):
     """Return the signed-in customer's active carts grouped by business."""
+
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
