@@ -24,7 +24,10 @@ from apps.accounts.views import customer_profile_page
 from apps.businesses.pages import (
     access_gateway_page,
     business_onboarding_page,
+    business_orders_page,
+    business_products_page,
     business_profile_page,
+    business_team_page,
     business_workspace_page,
     platform_portal_page,
 )
@@ -104,6 +107,21 @@ urlpatterns += [
         "businesses/<uuid:business_id>/manage/profile/",
         business_profile_page,
         name="business-profile",
+    ),
+    path(
+        "businesses/<uuid:business_id>/manage/products/",
+        business_products_page,
+        name="business-products",
+    ),
+    path(
+        "businesses/<uuid:business_id>/manage/orders/",
+        business_orders_page,
+        name="business-orders",
+    ),
+    path(
+        "businesses/<uuid:business_id>/manage/team/",
+        business_team_page,
+        name="business-team",
     ),
     path("businesses/<uuid:business_id>/manage/", business_panel_page, name="business-panel"),
     path(
