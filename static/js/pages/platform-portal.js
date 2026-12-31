@@ -21,10 +21,15 @@ if (root) {
     window.location.assign("/login/");
   });
 
-  if (!sessionStorage.getItem("access_token")) login();
-  else {
-    Promise.all([apiGet("/platform/overview/"), apiGet("/platform/businesses/pending/")])
-      .then(([overview, businesses]) => {
+  if (!sessionStorage.getItem("access_token")) {
+    login();
+  } else {
+    Promise.allSettled([
+      apiGet("/platform/overview/"),
+      apiGet("/platform/businesses/pending/"),
+    ]).then(([overviewResult, pendingResult]) => {
+      if (overviewResult.status === "fulfilled") {
+        const overview = overviewResult.value;
         stats.replaceChildren();
         const cards = [
           ["Registered users", overview.registered_users],
@@ -34,11 +39,23 @@ if (root) {
         ];
         for (const [label, value] of cards) {
           const card = node("article", undefined, "portal-stat");
-          card.append(node("small", label), node("strong", new Intl.NumberFormat().format(value || 0)));
+          card.append(
+            node("small", label),
+            node("strong", new Intl.NumberFormat().format(value || 0)),
+          );
           stats.append(card);
         }
+      } else {
+        stats.replaceChildren();
+        if (overviewResult.reason?.status === 401) {
+          login();
+          return;
+        }
+      }
 
-        pending.replaceChildren();
+      pending.replaceChildren();
+      if (pendingResult.status === "fulfilled") {
+        const businesses = pendingResult.value;
         if (!businesses.length) {
           pending.append(node("p", "There are no business applications awaiting review.", "portal-notice"));
         }
@@ -46,13 +63,19 @@ if (root) {
           const row = node("article", undefined, "portal-review-row");
           const details = node("div");
           details.append(node("strong", business.name));
-          details.append(node("small", `Submitted ${business.submitted_at ? new Date(business.submitted_at).toLocaleDateString() : "recently"}`));
+          details.append(node(
+            "small",
+            `Submitted ${business.submitted_at ? new Date(business.submitted_at).toLocaleDateString() : "recently"}`,
+          ));
           const approve = node("button", "Approve", "portal-button portal-button--primary");
           approve.type = "button";
           approve.addEventListener("click", async () => {
             approve.disabled = true;
             try {
-              await apiPost(`/platform/businesses/${encodeURIComponent(business.id)}/approve/`, {});
+              await apiPost(
+                `/platform/businesses/${encodeURIComponent(business.id)}/approve/`,
+                {},
+              );
               row.remove();
               if (message) message.textContent = `${business.name} was approved.`;
             } catch (error) {
@@ -67,7 +90,10 @@ if (root) {
             if (!reason?.trim()) return;
             reject.disabled = true;
             try {
-              await apiPost(`/platform/businesses/${encodeURIComponent(business.id)}/reject/`, { reason: reason.trim() });
+              await apiPost(
+                `/platform/businesses/${encodeURIComponent(business.id)}/reject/`,
+                { reason: reason.trim() },
+              );
               row.remove();
               if (message) message.textContent = `${business.name} was rejected.`;
             } catch (error) {
@@ -78,13 +104,20 @@ if (root) {
           row.append(details, approve, reject);
           pending.append(row);
         }
-        if (message) message.textContent = "Platform overview loaded.";
-      })
-      .catch((error) => {
-        if (error.status === 401) login();
-        else if (message) message.textContent = error.status === 403
-          ? "This account does not have access to platform operations."
-          : error.message || "Platform information could not be loaded.";
-      });
+      } else if (pendingResult.reason?.status === 401) {
+        login();
+        return;
+      } else {
+        pending.append(node(
+          "p",
+          pendingResult.reason?.status === 403
+            ? "Your current access does not include business application reviews."
+            : "Business applications could not be loaded.",
+          "portal-notice",
+        ));
+      }
+
+      if (message) message.textContent = "Platform workspace loaded.";
+    });
   }
 }
