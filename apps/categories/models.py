@@ -1,6 +1,7 @@
 import uuid
 
 from django.db import models
+from django.utils.text import slugify
 
 
 class Category(models.Model):
@@ -59,3 +60,20 @@ class Category(models.Model):
             ),
         ]
         ordering = ("sort_order", "name")
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            base = slugify(self.name)[:220] or "category"
+            candidate = base
+            suffix = 2
+            queryset = Category.objects.filter(business_id=self.business_id, slug=candidate)
+            if self.pk:
+                queryset = queryset.exclude(pk=self.pk)
+            while queryset.exists():
+                candidate = f"{base}-{suffix}"
+                suffix += 1
+                queryset = Category.objects.filter(business_id=self.business_id, slug=candidate)
+                if self.pk:
+                    queryset = queryset.exclude(pk=self.pk)
+            self.slug = candidate
+        super().save(*args, **kwargs)
