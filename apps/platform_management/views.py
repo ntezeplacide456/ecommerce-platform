@@ -1,5 +1,5 @@
 from django.shortcuts import get_object_or_404
-from rest_framework.exceptions import PermissionDenied
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -94,9 +94,23 @@ class PlatformBusinessDetailView(APIView):
                 "slug": business.slug,
                 "approval_status": business.approval_status,
                 "publication_status": business.publication_status,
+                "description": business.description,
                 "contact_email": business.contact_email,
+                "contact_phone": business.contact_phone,
                 "country": business.country,
                 "city": business.city,
+                "address": business.address,
+                "submitted_at": business.submitted_at,
+                "reviewed_at": business.reviewed_at,
+                "reviewed_by": str(business.reviewed_by_id) if business.reviewed_by_id else None,
+                "rejection_reason": business.rejection_reason,
+                "suspension_reason": business.suspension_reason,
+                "owner": {
+                    "id": str(business.owner_id),
+                    "email": business.owner.email,
+                    "first_name": business.owner.first_name,
+                    "last_name": business.owner.last_name,
+                },
             }
         )
 
@@ -130,11 +144,16 @@ class PlatformTransitionView(APIView):
         if not has_platform_permission(request.user, self.required_permission):
             raise PermissionDenied("Not authorized.")
         business = get_object_or_404(Business, pk=business_id)
+        reason = request.data.get("reason", "")
+        if not isinstance(reason, str):
+            raise ValidationError({"reason": "Reason must be a string."})
+        if self.target_status in {"reject", "suspend"} and not reason.strip():
+            raise ValidationError({"reason": "A reason is required for this action."})
         business = transition_business(
             reviewer=request.user,
             business=business,
             target_status=self.target_status,
-            reason=request.data.get("reason", ""),
+            reason=reason.strip(),
             request=request,
         )
         return Response(
