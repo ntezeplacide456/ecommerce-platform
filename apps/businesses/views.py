@@ -115,8 +115,15 @@ class BusinessReviewView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request, business_id, action):
-        if not has_platform_permission(request.user, "platform.business.review"):
-            raise PermissionDenied("Platform review permission required.")
+        action_permissions = {
+            "approve": "platform.business.approve",
+            "reject": "platform.business.reject",
+            "suspend": "platform.business.suspend",
+            "reinstate": "platform.business.reinstate",
+        }
+        required_permission = action_permissions.get(action)
+        if not required_permission or not has_platform_permission(request.user, required_permission):
+            raise PermissionDenied("You do not have permission to perform this review action.")
         business = get_object_or_404(Business, pk=business_id)
         reason = request.data.get("reason", "")
         if not isinstance(reason, str):
