@@ -61,7 +61,10 @@
 #                 with transaction.atomic():
 #                     return super().save(*args, **kwargs)
 #             except IntegrityError as exc:
-#                 if "authorization_permission_code_key" not in str(exc) and attempt == max_retries - 1:
+#                 if (
+                    "authorization_permission_code_key" not in str(exc)
+                    and attempt == max_retries - 1
+                ):
 #                     raise
 #                 if attempt == max_retries - 1:
 #                     raise
@@ -128,11 +131,7 @@ from django.utils.text import slugify
 def _normalize_permission_code(raw_code: str, fallback_name: str = "") -> str:
     source = (raw_code or "").strip()
     if source:
-        parts = [
-            slugify(part)
-            for part in source.replace("-", ".").split(".")
-            if part.strip()
-        ]
+        parts = [slugify(part) for part in source.replace("-", ".").split(".") if part.strip()]
         normalized = ".".join(part for part in parts if part)
     else:
         normalized = slugify((fallback_name or "").strip()).replace("-", ".").strip(".")
@@ -207,9 +206,7 @@ class Permission(models.Model):
                 self.code = base[: self.CODE_MAX_LENGTH]
                 return super().save(*args, **kwargs)
         else:
-            base = (
-                _normalize_permission_code("", self.name)
-            )
+            base = _normalize_permission_code("", self.name)
 
         max_retries = 25
         for attempt in range(max_retries):
