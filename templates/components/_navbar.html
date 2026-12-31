@@ -30,8 +30,9 @@
 
     <nav class="navbar__actions" aria-label="Account">
       {% if user.is_authenticated %}
-        <a href="/account" class="navbar__link">Account</a>
-        <a href="/account/notifications" class="navbar__link">Notifications</a>
+        <a href="/cart/" class="navbar__link">Cart</a>
+        <a href="/account/orders/" class="navbar__link">Orders</a>
+        <a href="/account/profile/" class="navbar__link">Profile</a>
         <form action="/logout" method="post" class="inline">
           {% csrf_token %}
           <button type="submit" class="navbar__link">Log out</button>
