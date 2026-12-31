@@ -89,6 +89,7 @@ def test_platform_access_has_priority_over_business_workspace():
 
     assert response.status_code == 200
     assert response.data["user"]["destination"] == "/platform/"
+    assert "platform.business.approve" in response.data["user"]["platform_capabilities"]
     assert "is_platform_admin" not in response.data["user"]
 
 
@@ -133,5 +134,6 @@ def test_superuser_is_routed_to_platform_portal():
 
     assert response.status_code == 200
     assert response.data["user"]["destination"] == "/platform/"
+    assert response.data["user"]["platform_capabilities"] == ["*"]
     assert "roles" not in response.data["user"]
     assert "is_platform_admin" not in response.data["user"]
