@@ -52,6 +52,7 @@ INSTALLED_APPS = [
     "apps.promotions",
     "apps.coupons",
     "apps.campaigns",
+    "apps.commerce",
 ]
 
 MIDDLEWARE = [
