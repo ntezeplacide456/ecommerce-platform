@@ -1,8 +1,8 @@
 import uuid
 from django.conf import settings
+from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import Q
-from django.core.validators import MinValueValidator
 
 
 class Cart(models.Model):
@@ -11,15 +11,30 @@ class Cart(models.Model):
         CONVERTED = "CONVERTED", "Converted"
         ABANDONED = "ABANDONED", "Abandoned"
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    business = models.ForeignKey("businesses.Business", on_delete=models.CASCADE, related_name="carts")
-    customer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="shopping_carts")
+    business = models.ForeignKey(
+        "businesses.Business", on_delete=models.CASCADE, related_name="carts"
+    )
+    customer = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="shopping_carts"
+    )
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.ACTIVE)
     currency = models.CharField(max_length=3, default="RWF")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     class Meta:
-        constraints = [models.UniqueConstraint(fields=("business", "customer"), condition=Q(status="ACTIVE"), name="unique_active_cart_business_customer")]
-        indexes = [models.Index(fields=("business", "customer", "status"), name="cart_business_customer_idx")]
+        constraints = [
+            models.UniqueConstraint(
+                fields=("business", "customer"),
+                condition=Q(status="ACTIVE"),
+                name="unique_active_cart_business_customer",
+            )
+        ]
+        indexes = [
+            models.Index(
+                fields=("business", "customer", "status"),
+                name="cart_business_customer_idx",
+            )
+        ]
 
 
 class CartItem(models.Model):
@@ -30,7 +45,12 @@ class CartItem(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     class Meta:
-        constraints = [models.UniqueConstraint(fields=("cart", "product"), name="unique_product_per_cart"), models.CheckConstraint(condition=Q(quantity__gte=1), name="cart_item_quantity_positive")]
+        constraints = [
+            models.UniqueConstraint(fields=("cart", "product"), name="unique_product_per_cart"),
+            models.CheckConstraint(
+                condition=Q(quantity__gte=1), name="cart_item_quantity_positive"
+            ),
+        ]
 
 
 class Order(models.Model):
@@ -55,7 +75,16 @@ class Order(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     class Meta:
-        indexes = [models.Index(fields=("business", "status", "created_at"), name="order_business_status_idx"), models.Index(fields=("customer", "created_at"), name="order_customer_created_idx")]
+        indexes = [
+            models.Index(
+                fields=("business", "status", "created_at"),
+                name="order_business_status_idx",
+            ),
+            models.Index(
+                fields=("customer", "created_at"),
+                name="order_customer_created_idx",
+            ),
+        ]
 
 
 class OrderItem(models.Model):
@@ -68,7 +97,11 @@ class OrderItem(models.Model):
     unit_price = models.DecimalField(max_digits=14, decimal_places=2)
     line_total = models.DecimalField(max_digits=14, decimal_places=2)
     class Meta:
-        constraints = [models.CheckConstraint(condition=Q(quantity__gte=1), name="order_item_quantity_positive")]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(quantity__gte=1), name="order_item_quantity_positive"
+            )
+        ]
 
 
 class OfflinePaymentMethod(models.Model):
@@ -81,8 +114,18 @@ class OfflinePaymentMethod(models.Model):
         MOMO_PAY = "MOMO_PAY", "MoMo Pay"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    business = models.ForeignKey("businesses.Business", on_delete=models.CASCADE, related_name="offline_payment_methods")
-    product = models.ForeignKey("products.Product", on_delete=models.CASCADE, null=True, blank=True, related_name="offline_payment_methods")
+    business = models.ForeignKey(
+        "businesses.Business",
+        on_delete=models.CASCADE,
+        related_name="offline_payment_methods",
+    )
+    product = models.ForeignKey(
+        "products.Product",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="offline_payment_methods",
+    )
     scope = models.CharField(max_length=16, choices=Scope.choices, default=Scope.BUSINESS)
     method_type = models.CharField(max_length=20, choices=MethodType.choices, default=MethodType.MOBILE_MONEY)
     recipient_name = models.CharField(max_length=200)
@@ -96,7 +139,13 @@ class OfflinePaymentMethod(models.Model):
     class Meta:
         ordering = ("-created_at",)
         constraints = [
-            models.CheckConstraint(condition=(Q(scope="BUSINESS", product__isnull=True) | Q(scope="PRODUCT", product__isnull=False)), name="offline_payment_scope_product_consistent"),
+            models.CheckConstraint(
+                condition=(
+                    Q(scope="BUSINESS", product__isnull=True)
+                    | Q(scope="PRODUCT", product__isnull=False)
+                ),
+                name="offline_payment_scope_product_consistent",
+            ),
         ]
 
     def clean(self):
@@ -118,13 +167,23 @@ class OfflinePaymentSubmission(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     order = models.ForeignKey(Order, on_delete=models.PROTECT, related_name="payment_submissions")
     payment_method = models.ForeignKey(OfflinePaymentMethod, on_delete=models.PROTECT, related_name="submissions")
-    customer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="offline_payment_submissions")
+    customer = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="offline_payment_submissions",
+    )
     amount = models.DecimalField(max_digits=14, decimal_places=2)
     payer_phone = models.CharField(max_length=32, blank=True)
     transaction_reference = models.CharField(max_length=120)
     proof_url = models.URLField(max_length=1000, blank=True)
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.SUBMITTED)
-    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="reviewed_offline_payments")
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="reviewed_offline_payments",
+    )
     reviewed_at = models.DateTimeField(null=True, blank=True)
     review_note = models.CharField(max_length=500, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -132,6 +191,13 @@ class OfflinePaymentSubmission(models.Model):
     class Meta:
         ordering = ("-created_at",)
         constraints = [
-            models.UniqueConstraint(fields=("order", "transaction_reference"), name="unique_order_payment_reference"),
+            models.UniqueConstraint(
+                fields=("order", "transaction_reference"),
+                name="unique_order_payment_reference",
+            ),
         ]
-        indexes = [models.Index(fields=("order", "status"), name="offline_payment_order_status_idx")]
+        indexes = [
+            models.Index(
+                fields=("order", "status"), name="offline_payment_order_status_idx"
+            )
+        ]
