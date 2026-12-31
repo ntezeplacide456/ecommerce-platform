@@ -51,7 +51,6 @@ class InventoryAdjustView(APIView):
         return Response(body)
 
 
-
 class InventoryInitializeView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -60,6 +59,7 @@ class InventoryInitializeView(APIView):
         business = get_object_or_404(Business, pk=business_id)
         if not has_business_permission(request.user, business, "inventory.adjust"):
             from rest_framework.exceptions import PermissionDenied
+
             raise PermissionDenied("Not authorized to initialise inventory.")
         product = get_object_or_404(Product, pk=request.data.get("product_id"), business=business)
         variant_id = request.data.get("variant_id")
@@ -75,7 +75,11 @@ class InventoryInitializeView(APIView):
         lookup = {"business": business, "product": product, "variant": variant}
         item, created = InventoryItem.objects.get_or_create(**lookup)
         if not created:
-            raise ValidationError({"detail": "Inventory has already been initialised for this item. Use the adjustment action instead."})
+            raise ValidationError(
+                {
+                    "detail": "Inventory has already been initialised for this item. Use the adjustment action instead."
+                }
+            )
         if quantity:
             item = adjust_inventory(
                 business=business,
@@ -85,11 +89,14 @@ class InventoryInitializeView(APIView):
                 reason=(request.data.get("reason") or "Initial stock").strip(),
                 request=request,
             )
-        return Response({
-            "id": str(item.id),
-            "product_id": str(item.product_id),
-            "variant_id": str(item.variant_id) if item.variant_id else None,
-            "quantity_on_hand": item.quantity_on_hand,
-            "quantity_reserved": item.quantity_reserved,
-            "quantity_available": item.quantity_available,
-        }, status=201)
+        return Response(
+            {
+                "id": str(item.id),
+                "product_id": str(item.product_id),
+                "variant_id": str(item.variant_id) if item.variant_id else None,
+                "quantity_on_hand": item.quantity_on_hand,
+                "quantity_reserved": item.quantity_reserved,
+                "quantity_available": item.quantity_available,
+            },
+            status=201,
+        )
