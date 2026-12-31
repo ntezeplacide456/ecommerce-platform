@@ -3,6 +3,8 @@ from django.db import transaction
 
 from apps.authorization.catalog import PERMISSION_CATALOG, PLATFORM_PERMISSIONS
 from apps.authorization.models import Permission, PlatformRole
+from apps.authorization.seed import ensure_business_roles
+from apps.businesses.models import Business
 
 
 class Command(BaseCommand):
@@ -40,9 +42,13 @@ class Command(BaseCommand):
             role, _ = PlatformRole.objects.get_or_create(name=name)
             role.permissions.set(Permission.objects.filter(code__in=codes))
 
+        for business in Business.objects.only("id").iterator():
+            ensure_business_roles(business)
+
         self.stdout.write(
             self.style.SUCCESS(
-                f"Seeded {Permission.objects.count()} permissions and "
-                f"{PlatformRole.objects.count()} platform role templates."
+                f"Seeded {Permission.objects.count()} permissions, "
+                f"{PlatformRole.objects.count()} platform role templates, "
+                "and synchronized existing business access profiles."
             )
         )
