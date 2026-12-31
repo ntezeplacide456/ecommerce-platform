@@ -60,9 +60,15 @@ class OrderSerializer(serializers.ModelSerializer):
     items = OrderItemSerializer(many=True, read_only=True)
     business_name = serializers.CharField(source="business.name", read_only=True)
     business_slug = serializers.CharField(source="business.slug", read_only=True)
+    payment_status = serializers.SerializerMethodField()
+
+    def get_payment_status(self, obj):
+        prefetched = getattr(obj, "_prefetched_objects_cache", {}).get("payment_submissions")
+        latest = prefetched[0] if prefetched else obj.payment_submissions.first()
+        return latest.status if latest else "NOT_SUBMITTED"
     class Meta:
         model = Order
-        fields = ("id", "number", "business", "business_name", "business_slug", "status", "currency", "subtotal", "shipping_total", "grand_total", "customer_name", "customer_email", "shipping_address", "items", "created_at")
+        fields = ("id", "number", "business", "business_name", "business_slug", "status", "currency", "subtotal", "shipping_total", "grand_total", "customer_name", "customer_email", "shipping_address", "items", "payment_status", "created_at")
         read_only_fields = fields
 
 
