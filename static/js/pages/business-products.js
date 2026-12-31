@@ -16,7 +16,8 @@ if (root) {
   let categories = [];
   let editingId = null;
   let activeVariantProduct = null;
-  let activeInventoryProduct = null;\n  let activeMediaProduct = null;
+  let activeInventoryProduct = null;
+  let activeMediaProduct = null;
 
   const login = () => window.location.assign(`/login/?next=${encodeURIComponent(window.location.pathname)}`);
   const node = (tag, value, className) => { const el=document.createElement(tag); if(value!==undefined) el.textContent=value; if(className) el.className=className; return el; };
@@ -46,7 +47,8 @@ if (root) {
   const openMedia=async(product)=>{activeMediaProduct=product;$("[data-media-product-name]").textContent=`Images · ${product.name}`;const panel=$("[data-media-panel]");panel.hidden=false;$("[data-media-message]").textContent="";await loadMedia();panel.scrollIntoView({behavior:"smooth",block:"center"});};
   const loadMedia=async()=>{if(!activeMediaProduct)return;try{const items=await apiGet(endpoint(`products/${activeMediaProduct.id}/media/`));const target=$("[data-media-list]");target.replaceChildren();for(const item of items){const card=node("div",undefined,"portal-media-card");const img=document.createElement("img");img.src=item.url;img.alt=item.alt_text||activeMediaProduct.name;const meta=node("small",item.is_primary?"Primary image":"Product image");const del=node("button","Remove image","portal-text-link");del.type="button";del.addEventListener("click",async()=>{if(confirm("Remove this image?")){await apiDelete(endpoint(`products/${activeMediaProduct.id}/media/${item.id}/`));await loadMedia();}});card.append(img,meta,del);target.append(card);}}catch(err){$("[data-media-message]").textContent=err.message||"Images could not be loaded."; }};
   $("[data-media-form]").addEventListener("submit",async(e)=>{e.preventDefault();const data=new FormData(e.currentTarget),out=$("[data-media-message]");try{await apiPost(endpoint(`products/${activeMediaProduct.id}/media/upload/`),data);e.currentTarget.reset();out.textContent="Image uploaded.";await loadMedia();}catch(err){out.textContent=err.message||"Image upload failed."; }});
-\n  const openInventory=(product)=>{activeInventoryProduct=product;$("[data-inventory-product-name]").textContent=`Stock · ${product.name}`;const panel=$("[data-inventory-panel]");panel.hidden=false;$("[data-inventory-message]").textContent="";panel.scrollIntoView({behavior:"smooth",block:"center"});};
+
+  const openInventory=(product)=>{activeInventoryProduct=product;$("[data-inventory-product-name]").textContent=`Stock · ${product.name}`;const panel=$("[data-inventory-panel]");panel.hidden=false;$("[data-inventory-message]").textContent="";panel.scrollIntoView({behavior:"smooth",block:"center"});};
   $("[data-inventory-form]").addEventListener("submit",async(e)=>{e.preventDefault();const d=new FormData(e.currentTarget),out=$("[data-inventory-message]");try{await apiPost(endpoint("inventory/initialize/"),{product_id:activeInventoryProduct.id,quantity_on_hand:d.get("quantity_on_hand"),reason:d.get("reason")});out.textContent="Initial stock saved.";e.currentTarget.reset();}catch(err){out.textContent=err.message||"Stock could not be saved. If inventory already exists, use the adjustment workflow."; }});
 
   const loadPromotions=async()=>{try{const items=await apiGet(endpoint("promotions/"));const target=$("[data-promotion-list]");target.replaceChildren();for(const p of items){const row=node("div",undefined,"portal-product-row");row.append(node("strong",p.name),node("small",`${p.discount_type} ${p.discount_value} · ${p.status}`));target.append(row);}}catch{}};
