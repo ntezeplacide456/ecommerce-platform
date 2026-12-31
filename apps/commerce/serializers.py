@@ -6,13 +6,12 @@ class CartItemSerializer(serializers.ModelSerializer):
     product_name = serializers.CharField(source="product.name", read_only=True)
     unit_price = serializers.DecimalField(source="product.base_price", max_digits=14, decimal_places=2, read_only=True)
     line_total = serializers.SerializerMethodField()
-    business_id = serializers.UUIDField(source="cart.business_id", read_only=True)
 
     def get_line_total(self, obj):
         return str(obj.product.base_price * obj.quantity)
     class Meta:
         model = CartItem
-        fields = ("id", "product", "product_name", "unit_price", "quantity", "line_total", "business_id", "updated_at")
+        fields = ("id", "product", "product_name", "unit_price", "quantity", "line_total", "updated_at")
         read_only_fields = ("id", "product_name", "unit_price", "updated_at")
 
 
@@ -64,7 +63,7 @@ class OrderSerializer(serializers.ModelSerializer):
 
     def get_payment_status(self, obj):
         prefetched = getattr(obj, "_prefetched_objects_cache", {}).get("payment_submissions")
-        latest = prefetched[0] if prefetched else obj.payment_submissions.first()
+        latest = (prefetched[0] if prefetched else None) if prefetched is not None else obj.payment_submissions.first()
         return latest.status if latest else "NOT_SUBMITTED"
     class Meta:
         model = Order
