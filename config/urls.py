@@ -67,6 +67,8 @@ urlpatterns = [
     path("api/v1/health/", api_health),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
+    path("login/", marketplace_views.customer_login, name="customer-login"),
+    path("register/", marketplace_views.customer_register, name="customer-register"),
     path("", marketplace_views.home, name="marketplace-home"),
     path("catalog/", marketplace_views.catalog, name="marketplace-catalog"),
     path("products/<uuid:product_id>/", marketplace_views.product_detail, name="marketplace-product-detail"),
