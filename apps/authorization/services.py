@@ -66,8 +66,10 @@ def get_user_access_payload(user):
         BusinessMembership.objects.filter(
             user=user,
             status=BusinessMembership.Status.ACTIVE,
+            role__permissions__is_platform_permission=False,
         )
         .select_related("business")
+        .distinct()
         .order_by("created_at")
     )
     businesses = [
