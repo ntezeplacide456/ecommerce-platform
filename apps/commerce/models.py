@@ -40,7 +40,9 @@ class Cart(models.Model):
 class CartItem(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     cart = models.ForeignKey(Cart, on_delete=models.CASCADE, related_name="items")
-    product = models.ForeignKey("products.Product", on_delete=models.PROTECT, related_name="cart_items")
+    product = models.ForeignKey(
+        "products.Product", on_delete=models.PROTECT, related_name="cart_items"
+    )
     quantity = models.PositiveIntegerField(validators=[MinValueValidator(1)])
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -62,8 +64,12 @@ class Order(models.Model):
         CANCELLED = "CANCELLED", "Cancelled"
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     number = models.CharField(max_length=32, unique=True)
-    business = models.ForeignKey("businesses.Business", on_delete=models.PROTECT, related_name="orders")
-    customer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="orders")
+    business = models.ForeignKey(
+        "businesses.Business", on_delete=models.PROTECT, related_name="orders"
+    )
+    customer = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="orders"
+    )
     status = models.CharField(max_length=24, choices=Status.choices, default=Status.PENDING_PAYMENT)
     currency = models.CharField(max_length=3, default="RWF")
     subtotal = models.DecimalField(max_digits=14, decimal_places=2)
@@ -90,7 +96,9 @@ class Order(models.Model):
 class OrderItem(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="items")
-    product = models.ForeignKey("products.Product", on_delete=models.PROTECT, related_name="order_items")
+    product = models.ForeignKey(
+        "products.Product", on_delete=models.PROTECT, related_name="order_items"
+    )
     product_name = models.CharField(max_length=240)
     sku = models.CharField(max_length=100, blank=True)
     quantity = models.PositiveIntegerField(validators=[MinValueValidator(1)])
@@ -127,7 +135,11 @@ class OfflinePaymentMethod(models.Model):
         related_name="offline_payment_methods",
     )
     scope = models.CharField(max_length=16, choices=Scope.choices, default=Scope.BUSINESS)
-    method_type = models.CharField(max_length=20, choices=MethodType.choices, default=MethodType.MOBILE_MONEY)
+    method_type = models.CharField(
+        max_length=20,
+        choices=MethodType.choices,
+        default=MethodType.MOBILE_MONEY,
+    )
     recipient_name = models.CharField(max_length=200)
     phone_number = models.CharField(max_length=32, blank=True)
     payment_code = models.CharField(max_length=80, blank=True)
@@ -151,7 +163,9 @@ class OfflinePaymentMethod(models.Model):
     def clean(self):
         from django.core.exceptions import ValidationError
         if self.product_id and self.product.business_id != self.business_id:
-            raise ValidationError({"product": "Payment method product must belong to this business."})
+            raise ValidationError(
+                {"product": "Payment method product must belong to this business."}
+            )
         if self.method_type == self.MethodType.MOBILE_MONEY and not self.phone_number:
             raise ValidationError({"phone_number": "A phone number is required for mobile money."})
         if self.method_type == self.MethodType.MOMO_PAY and not self.payment_code:
@@ -166,7 +180,9 @@ class OfflinePaymentSubmission(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     order = models.ForeignKey(Order, on_delete=models.PROTECT, related_name="payment_submissions")
-    payment_method = models.ForeignKey(OfflinePaymentMethod, on_delete=models.PROTECT, related_name="submissions")
+    payment_method = models.ForeignKey(
+        OfflinePaymentMethod, on_delete=models.PROTECT, related_name="submissions"
+    )
     customer = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
