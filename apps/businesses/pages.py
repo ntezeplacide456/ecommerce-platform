@@ -62,3 +62,13 @@ def business_team_page(request, business_id):
         "business/team.html",
         {"business_id": str(business_id), "active_nav": "team"},
     )
+
+
+@never_cache
+def business_payment_reviews_page(request, business_id):
+    get_object_or_404(Business, pk=business_id)
+    return render(
+        request,
+        "business/payment-reviews.html",
+        {"business_id": str(business_id), "active_nav": "payment-reviews"},
+    )
