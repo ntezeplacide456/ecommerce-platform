@@ -28,6 +28,10 @@ SECRET_KEY = "012e97bc45e5977dcf6825756299aedf72869d6985bd9f30b5615135881d024b"
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 
 # Hardcode DB (no env)
+STORAGES["staticfiles"] = {  # noqa: F405
+    "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+}
+
 DATABASES["default"].update(  # noqa: F405
     {  # noqa: F405
         "CONN_MAX_AGE": 0,
