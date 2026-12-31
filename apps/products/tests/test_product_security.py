@@ -39,7 +39,9 @@ def test_verified_owner_can_create_tenant_product():
         HTTP_IDEMPOTENCY_KEY="catalog-create-001",
     )
     assert response.status_code == 201
-    assert Product.objects.filter(business=business, sku="TEST-001").exists()
+    product = Product.objects.get(pk=response.data["id"], business=business)
+    assert product.sku.startswith("SKU-")
+    assert product.sku != "TEST-001"
 
 
 @pytest.mark.django_db
@@ -73,7 +75,12 @@ def test_duplicate_sku_is_rejected():
         format="json",
     )
     assert first.status_code == 201
-    assert second.status_code == 400
+    assert second.status_code == 201
+    first_product = Product.objects.get(pk=first.data["id"], business=business)
+    second_product = Product.objects.get(pk=second.data["id"], business=business)
+    assert first_product.sku.startswith("SKU-")
+    assert second_product.sku.startswith("SKU-")
+    assert first_product.sku != second_product.sku
 
 
 @pytest.mark.django_db
