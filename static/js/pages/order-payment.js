@@ -60,6 +60,11 @@ if (root) {
     } catch (error) {
       instructionsEl.textContent = error.message || "Could not load payment instructions.";
       submit.disabled = true;
+      if (error.status === 401) {
+        const link = el("a", "Sign in to view payment instructions", "btn btn--primary");
+        link.href = `/login/?next=${encodeURIComponent(window.location.pathname)}`;
+        instructionsEl.append(link);
+      }
     }
   }
 
