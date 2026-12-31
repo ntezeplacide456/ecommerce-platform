@@ -97,7 +97,12 @@ class BusinessPublishView(APIView):
 
     def post(self, request, business_id):
         business = get_object_or_404(Business, pk=business_id)
-        business = set_publication(user=request.user, business=business, publish=True, request=request)
+        business = set_publication(
+            user=request.user,
+            business=business,
+            publish=True,
+            request=request,
+        )
         return Response(BusinessSerializer(business).data)
 
 
@@ -106,7 +111,12 @@ class BusinessUnpublishView(APIView):
 
     def post(self, request, business_id):
         business = get_object_or_404(Business, pk=business_id)
-        business = set_publication(user=request.user, business=business, publish=False, request=request)
+        business = set_publication(
+            user=request.user,
+            business=business,
+            publish=False,
+            request=request,
+        )
         return Response(BusinessSerializer(business).data)
 
 
@@ -121,7 +131,9 @@ class BusinessReviewView(APIView):
             "reinstate": "platform.business.reinstate",
         }
         required_permission = action_permissions.get(action)
-        if not required_permission or not has_platform_permission(request.user, required_permission):
+        if not required_permission or not has_platform_permission(
+            request.user, required_permission
+        ):
             raise PermissionDenied("You do not have permission to perform this review action.")
         business = get_object_or_404(Business, pk=business_id)
         reason = request.data.get("reason", "")
@@ -186,7 +198,9 @@ class BusinessPermissionCatalogView(APIView):
         business = get_object_or_404(Business, pk=business_id)
         if not has_business_permission(request.user, business, "role.view"):
             raise PermissionDenied("Not authorized to view role permissions.")
-        permissions = Permission.objects.filter(is_platform_permission=False).order_by("code")
+        permissions = Permission.objects.filter(is_platform_permission=False).order_by(
+            "code"
+        )
         return Response(
             [
                 {
@@ -257,7 +271,9 @@ class BusinessRolePermissionView(APIView):
             raise PermissionDenied("System role permissions cannot be changed.")
 
         codes = request.data.get("permission_codes")
-        if not isinstance(codes, list) or any(not isinstance(code, str) for code in codes):
+        if not isinstance(codes, list) or any(
+            not isinstance(code, str) for code in codes
+        ):
             raise ValidationError({"permission_codes": "A list of permission codes is required."})
         if len(codes) != len(set(codes)):
             raise ValidationError({"permission_codes": "Duplicate permission codes are not allowed."})
