@@ -29,15 +29,47 @@ if (root) {
       return;
     }
     try {
-      const [dashboard, products] = await Promise.all([
-        apiGet(`/businesses/${encodeURIComponent(businessId)}/dashboard/`),
+      // Product management must not depend on the commerce dashboard. A missing
+      // commerce_order table must not prevent catalogue reads or product creation.
+      const [user, products] = await Promise.all([
+        apiGet("/auth/me/"),
         listBusinessProducts(businessId),
       ]);
-      access = dashboard;
-      const permissions = dashboard.permissions || {};
+      const business = (user.businesses || []).find(
+        (item) => String(item.id) === String(businessId),
+      );
+      if (!business) {
+        window.location.assign(user.destination || "/access/");
+        return;
+      }
+
+      const capabilities = new Set(business.capabilities || []);
+      access = {
+        business,
+        permissions: Object.fromEntries(
+          [...capabilities].map((permission) => [permission, true]),
+        ),
+      };
+      try {
+        const dashboard = await apiGet(
+          `/businesses/${encodeURIComponent(businessId)}/dashboard/`,
+        );
+        access = dashboard;
+      } catch (dashboardError) {
+        // The product endpoint remains authoritative for product access.
+        // Keep the product list usable if unrelated dashboard statistics fail.
+        if (dashboardError.status === 401) {
+          login();
+          return;
+        }
+      }
+
+      const permissions = access.permissions || {};
       toggleForm.hidden = permissions["product.create"] !== true;
       render(Array.isArray(products) ? products : []);
-      if (message) message.textContent = `${products.length} product${products.length === 1 ? "" : "s"} in this workspace.`;
+      if (message) {
+        message.textContent = `${products.length} product${products.length === 1 ? "" : "s"} in this workspace.`;
+      }
     } catch (error) {
       if (error.status === 401) login();
       else if (error.status === 403 || error.status === 404) {
