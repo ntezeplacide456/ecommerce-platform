@@ -4,6 +4,7 @@ from decimal import Decimal
 from django.db import transaction
 from django.db.models import F
 from django.shortcuts import get_object_or_404, render
+from django.views.decorators.cache import never_cache
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError, PermissionDenied
 from rest_framework.permissions import IsAuthenticated
@@ -404,9 +405,14 @@ class ReviewOfflinePaymentView(APIView):
         return Response(OfflinePaymentSubmissionSerializer(payment).data)
 
 
+@never_cache
 def business_payment_settings_page(request, business_id):
     business = get_object_or_404(Business, pk=business_id)
-    return render(request, "business/payment-settings.html", {"business": business})
+    return render(
+        request,
+        "business/payment-settings.html",
+        {"business": business, "business_id": str(business.id), "active_nav": "payments"},
+    )
 
 
 def customer_order_payment_page(request, order_id):
