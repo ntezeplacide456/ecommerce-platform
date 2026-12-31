@@ -27,15 +27,8 @@ def test_category_tree_uses_canonical_category_view_permission():
             "city": "Kigali",
         },
     )
-    parent = Category.objects.create(
-        name="Electronics",
-        slug="electronics",
-    )
-    Category.objects.create(
-        parent=parent,
-        name="Phones",
-        slug="phones",
-    )
+    parent = Category.objects.create(name="Electronics", slug="electronics")
+    Category.objects.create(parent=parent, name="Phones", slug="phones")
 
     client = APIClient()
     client.force_authenticate(owner)
