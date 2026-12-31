@@ -69,7 +69,7 @@ class CartView(APIView):
         )
         cart = _cart(request.user, business)
         with transaction.atomic():
-            _, created = CartItem.objects.select_for_update().get_or_create(
+            item, created = CartItem.objects.select_for_update().get_or_create(
                 cart=cart,
                 product=product,
                 defaults={"quantity": serializer.validated_data["quantity"]},
