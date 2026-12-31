@@ -19,3 +19,15 @@ def test_grant_platform_admin_assigns_real_platform_permissions():
     assert role.users.filter(pk=user.pk).exists()
     assert role.permissions.filter(code="platform.business.approve").exists()
     assert role.permissions.filter(code="platform.metrics.view").exists()
+
+@pytest.mark.django_db
+def test_permission_save_preserves_dotted_permission_code():
+    from apps.authorization.models import Permission
+
+    permission = Permission.objects.create(
+        code="business.view",
+        name="View business",
+        is_platform_permission=False,
+    )
+
+    assert permission.code == "business.view"
