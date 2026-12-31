@@ -153,12 +153,6 @@ class PublicCatalogCategoryListView(APIView):
         categories = Category.objects.filter(
             publication_status=Category.PublicationStatus.PUBLISHED,
             visibility=Category.Visibility.PUBLIC,
-        ).filter(
-            Q(business__isnull=True)
-            | Q(
-                business__approval_status=Business.ApprovalStatus.APPROVED,
-                business__publication_status=Business.PublicationStatus.PUBLISHED,
-            )
         ).values("id", "name", "slug", "parent_id", "sort_order")
         data = list(categories)
         cache.set(cache_key, data, timeout=60)
