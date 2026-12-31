@@ -46,7 +46,7 @@ function renderProduct(p) {
   const addButton = el("button", {
     class: "btn btn--primary btn--lg",
     text: available ? "Add to cart" : "Out of stock",
-    attrs: { type: "button", disabled: !available || !p.business_id },
+    type: "button", disabled: !available || !p.business_id,
   });
   const feedback = el("p", {
     class: "product-detail__feedback",
