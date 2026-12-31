@@ -33,6 +33,23 @@ class CartItemInputSerializer(serializers.Serializer):
     quantity = serializers.IntegerField(min_value=1, max_value=999)
 
 
+class ShippingAddressSerializer(serializers.Serializer):
+    recipient_name = serializers.CharField(max_length=200)
+    phone = serializers.CharField(max_length=32)
+    address_line1 = serializers.CharField(max_length=240)
+    city = serializers.CharField(max_length=100)
+    district = serializers.CharField(max_length=100, required=False, allow_blank=True)
+    province = serializers.CharField(max_length=100, required=False, allow_blank=True)
+    country = serializers.CharField(max_length=100)
+    delivery_notes = serializers.CharField(max_length=500, required=False, allow_blank=True)
+
+
+class CheckoutInputSerializer(serializers.Serializer):
+    customer_name = serializers.CharField(max_length=200)
+    customer_email = serializers.EmailField()
+    shipping_address = ShippingAddressSerializer()
+
+
 class OrderItemSerializer(serializers.ModelSerializer):
     class Meta:
         model = OrderItem
