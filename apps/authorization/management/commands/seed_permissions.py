@@ -34,8 +34,9 @@ class Command(BaseCommand):
             if legacy is None:
                 continue
             canonical = Permission.objects.get(code=code)
-            for role in legacy.business_roles.all():
-                role.permissions.add(canonical)
+            if not canonical.is_platform_permission:
+                for role in legacy.business_roles.all():
+                    role.permissions.add(canonical)
             for role in legacy.platform_roles.all():
                 role.permissions.add(canonical)
             legacy.delete()
