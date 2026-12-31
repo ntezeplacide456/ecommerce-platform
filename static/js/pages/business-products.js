@@ -8,7 +8,7 @@ const root = document.querySelector("[data-business-products]");
 if (root) {
   const businessId = root.dataset.businessId;
   const $ = (selector) => root.querySelector(selector);
-  const endpoint = (suffix) => `/businesses/${encodeURIComponent(businessId)}/`;
+  const endpoint = (suffix) => `/businesses/${encodeURIComponent(businessId)}/${suffix}`;
   const node = (tag, value, className) => {
     const element = document.createElement(tag);
     if (value !== undefined) element.textContent = value;
