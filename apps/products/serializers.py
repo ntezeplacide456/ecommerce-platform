@@ -51,7 +51,7 @@ class ProductCreateSerializer(ProductSerializer):
         child=serializers.UUIDField(),
         required=False,
         write_only=True,
-        help_text="Optional list of platform categories and business categories.",
+        help_text="Optional list of shared platform category IDs.",
     )
 
     class Meta(ProductSerializer.Meta):
