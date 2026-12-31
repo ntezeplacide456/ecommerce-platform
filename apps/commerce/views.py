@@ -404,7 +404,6 @@ class ReviewOfflinePaymentView(APIView):
         return Response(OfflinePaymentSubmissionSerializer(payment).data)
 
 
-
 def business_payment_settings_page(request, business_id):
     business = get_object_or_404(Business, pk=business_id)
     return render(request, "business/payment-settings.html", {"business": business})
@@ -466,7 +465,9 @@ class CartItemDetailView(APIView):
     def delete(self, request, item_id):
         item = get_object_or_404(
             CartItem.objects.select_related("cart"),
-            pk=item_id, cart__customer=request.user, cart__status=Cart.Status.ACTIVE,
+            pk=item_id,
+            cart__customer=request.user,
+            cart__status=Cart.Status.ACTIVE,
         )
         cart = item.cart
         item.delete()
