@@ -17,6 +17,7 @@ PANEL_PERMISSIONS = (
     "business.view",
     "business.update",
     "product.view",
+    "product.create",
     "order.view",
     "payment.manage",
     "payment.verify",
@@ -43,7 +44,8 @@ def business_panel_page(request, business_id):
     return render(
         request,
         "business/panel.html",
-        {"business": business, "permissions": permissions},
+        {"business": business, "permissions": permissions,
+         "can": {code.replace(".", "_"): allowed for code, allowed in permissions.items()}},
     )
 
 
