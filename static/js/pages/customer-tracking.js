@@ -11,6 +11,7 @@ if (root) {
   async function load() {
     try {
       const order = await getMyOrder(orderId);
+      root.querySelector("[data-order-number]").textContent = `Order ${order.number}`;
       const progress = root.querySelector("[data-order-progress]");
       progress.replaceChildren();
       if (order.status === "CANCELLED") progress.append(node("p", "This order was cancelled.", "customer-status customer-status--cancelled"));
