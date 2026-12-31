@@ -16,6 +16,22 @@ if (root) {
   const codeField = root.querySelector("[data-code-field]");
   let productsById = new Map();
 
+  const requireLogin = () => {
+    window.location.assign(`/login/?next=${encodeURIComponent(window.location.pathname)}`);
+  };
+
+  const handleAccessError = (error) => {
+    if (error.status === 401) {
+      requireLogin();
+      return true;
+    }
+    if (error.status === 403) {
+      window.location.assign(`/businesses/${encodeURIComponent(businessId)}/manage/`);
+      return true;
+    }
+    return false;
+  };
+
   const node = (tag, text, className) => {
     const element = document.createElement(tag);
     if (text !== undefined) element.textContent = text;
@@ -66,6 +82,7 @@ if (root) {
       const methods = await listPaymentMethods(businessId);
       renderMethods(Array.isArray(methods) ? methods : []);
     } catch (error) {
+      if (handleAccessError(error)) return;
       list.replaceChildren(node("div", error.message || "Could not load payment methods.", "card"));
     }
   }
@@ -81,6 +98,7 @@ if (root) {
         productSelect.append(option);
       }
     } catch (error) {
+      if (handleAccessError(error)) return;
       message.textContent = `Products could not be loaded: ${error.message}`;
     }
   }

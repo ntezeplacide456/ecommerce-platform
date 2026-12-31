@@ -28,6 +28,7 @@ class BusinessListCreateView(GenericAPIView):
             Business.objects.filter(
                 memberships__user=request.user,
                 memberships__status="ACTIVE",
+                memberships__role__permissions__is_platform_permission=False,
             )
             .distinct()
             .order_by("-created_at")
@@ -55,22 +56,21 @@ class BusinessDetailView(APIView):
         return business
 
     def get(self, request, business_id):
-        business = self.get_business(request, business_id)
+        business = get_object_or_404(Business, pk=business_id)
+        if not (
+            has_business_permission(request.user, business, "business.view")
+            or has_business_permission(request.user, business, "business.update")
+        ):
+            raise PermissionDenied("You do not have permission to view this business.")
         return Response(BusinessSerializer(business).data)
 
     def patch(self, request, business_id):
         business = self.get_business(request, business_id, "business.update")
         serializer = BusinessCreateSerializer(business, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
-        previous = {
-            field: getattr(business, field)
-            for field in serializer.validated_data
-        }
+        previous = {field: getattr(business, field) for field in serializer.validated_data}
         business = serializer.save()
-        changed = {
-            field: getattr(business, field)
-            for field in serializer.validated_data
-        }
+        changed = {field: getattr(business, field) for field in serializer.validated_data}
         create_audit_log(
             actor=request.user,
             business=business,
@@ -192,15 +192,14 @@ class BusinessRoleListCreateView(APIView):
 
 class BusinessPermissionCatalogView(APIView):
     """Expose only business-scoped permissions for the role editor."""
+
     permission_classes = [IsAuthenticated]
 
     def get(self, request, business_id):
         business = get_object_or_404(Business, pk=business_id)
         if not has_business_permission(request.user, business, "role.view"):
             raise PermissionDenied("Not authorized to view role permissions.")
-        permissions = Permission.objects.filter(is_platform_permission=False).order_by(
-            "code"
-        )
+        permissions = Permission.objects.filter(is_platform_permission=False).order_by("code")
         return Response(
             [
                 {
@@ -271,16 +270,14 @@ class BusinessRolePermissionView(APIView):
             raise PermissionDenied("System role permissions cannot be changed.")
 
         codes = request.data.get("permission_codes")
-        if not isinstance(codes, list) or any(
-            not isinstance(code, str) for code in codes
-        ):
+        if not isinstance(codes, list) or any(not isinstance(code, str) for code in codes):
             raise ValidationError({"permission_codes": "A list of permission codes is required."})
         if len(codes) != len(set(codes)):
-            raise ValidationError({"permission_codes": "Duplicate permission codes are not allowed."})
+            raise ValidationError(
+                {"permission_codes": "Duplicate permission codes are not allowed."}
+            )
 
-        permissions = list(
-            Permission.objects.filter(code__in=codes, is_platform_permission=False)
-        )
+        permissions = list(Permission.objects.filter(code__in=codes, is_platform_permission=False))
         if {permission.code for permission in permissions} != set(codes):
             raise ValidationError(
                 {"permission_codes": "Unknown or platform-only permission code supplied."}

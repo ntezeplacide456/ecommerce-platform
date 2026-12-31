@@ -1,12 +1,11 @@
-from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
-from django.db.models import Sum
+from django.db.models import Count, Q, Sum
 from django.shortcuts import get_object_or_404, render
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.authorization.services import has_business_permission
+from apps.authorization.services import get_business_permissions
 from apps.businesses.models import Business
 from apps.commerce.models import OfflinePaymentSubmission, Order
 from apps.products.models import Product
@@ -15,42 +14,40 @@ from apps.products.models import Product
 PANEL_PERMISSIONS = (
     "business.view",
     "business.update",
+    "business.publish",
+    "business.unpublish",
     "product.view",
     "product.create",
+    "product.update",
     "order.view",
+    "order.update",
+    "order.fulfill",
     "payment.manage",
     "payment.verify",
     "inventory.view",
+    "inventory.update",
     "promotion.create",
     "member.view",
+    "member.invite",
     "role.view",
+    "role.create",
+    "role.update",
+    "role.delete",
 )
 
 
 def business_panel_permissions(user, business):
-    return {
-        code: has_business_permission(user, business, code)
-        for code in PANEL_PERMISSIONS
-    }
+    granted = get_business_permissions(user, business)
+    return {code: code in granted for code in PANEL_PERMISSIONS}
 
 
-@login_required
 def business_panel_page(request, business_id):
-    business = get_object_or_404(Business, pk=business_id)
-    permissions = business_panel_permissions(request.user, business)
-    if not any(permissions.values()):
-        raise PermissionDenied("You do not have access to this business panel.")
+    """Render the portal shell; JWT-protected APIs decide whether it can be used."""
+    get_object_or_404(Business, pk=business_id)
     return render(
         request,
         "business/panel.html",
-        {
-            "business": business,
-            "permissions": permissions,
-            "can": {
-                code.replace(".", "_"): allowed
-                for code, allowed in permissions.items()
-            },
-        },
+        {"business_id": str(business_id)},
     )
 
 
@@ -69,47 +66,62 @@ class BusinessDashboardSummaryView(APIView):
                 "name": business.name,
                 "approval_status": business.approval_status,
                 "publication_status": business.publication_status,
-            }
+                "rejection_reason": business.rejection_reason,
+                "description": business.description,
+                "country": business.country,
+                "city": business.city,
+            },
+            "permissions": permissions,
         }
+
         if permissions["product.view"]:
             products = Product.objects.filter(business=business)
-            summary["products"] = {
-                "total": products.count(),
-                "published": products.filter(
-                    publication_status=Product.PublicationStatus.PUBLISHED
-                ).count(),
-                "draft": products.filter(
-                    publication_status=Product.PublicationStatus.DRAFT
-                ).count(),
-            }
+            product_stats = products.aggregate(
+                total=Count("id"),
+                published=Count(
+                    "id",
+                    filter=Q(publication_status=Product.PublicationStatus.PUBLISHED),
+                ),
+                draft=Count(
+                    "id",
+                    filter=Q(publication_status=Product.PublicationStatus.DRAFT),
+                ),
+            )
+            summary["products"] = product_stats
+
         if permissions["order.view"]:
             orders = Order.objects.filter(business=business)
-            summary["orders"] = {
-                "total": orders.count(),
-                "awaiting_payment": orders.filter(
-                    status=Order.Status.PENDING_PAYMENT
-                ).count(),
-                "processing": orders.filter(status=Order.Status.PROCESSING).count(),
-                "completed": orders.filter(status=Order.Status.COMPLETED).count(),
-                "completed_value": str(
-                    orders.filter(status=Order.Status.COMPLETED).aggregate(
-                        total=Sum("grand_total")
-                    )["total"]
-                    or 0
+            order_stats = orders.aggregate(
+                total=Count("id"),
+                awaiting_payment=Count(
+                    "id",
+                    filter=Q(status=Order.Status.PENDING_PAYMENT),
                 ),
-            }
+                processing=Count("id", filter=Q(status=Order.Status.PROCESSING)),
+                completed=Count("id", filter=Q(status=Order.Status.COMPLETED)),
+                completed_value=Sum(
+                    "grand_total",
+                    filter=Q(status=Order.Status.COMPLETED),
+                ),
+            )
+            order_stats["completed_value"] = str(order_stats["completed_value"] or 0)
+            summary["orders"] = order_stats
+
         if permissions["payment.verify"]:
             submissions = OfflinePaymentSubmission.objects.filter(order__business=business)
-            summary["payments"] = {
-                "awaiting_review": submissions.filter(
-                    status=OfflinePaymentSubmission.Status.SUBMITTED
-                ).count(),
-                "verified": submissions.filter(
-                    status=OfflinePaymentSubmission.Status.VERIFIED
-                ).count(),
-                "rejected": submissions.filter(
-                    status=OfflinePaymentSubmission.Status.REJECTED
-                ).count(),
-            }
-        summary["permissions"] = permissions
+            summary["payments"] = submissions.aggregate(
+                awaiting_review=Count(
+                    "id",
+                    filter=Q(status=OfflinePaymentSubmission.Status.SUBMITTED),
+                ),
+                verified=Count(
+                    "id",
+                    filter=Q(status=OfflinePaymentSubmission.Status.VERIFIED),
+                ),
+                rejected=Count(
+                    "id",
+                    filter=Q(status=OfflinePaymentSubmission.Status.REJECTED),
+                ),
+            )
+
         return Response(summary)

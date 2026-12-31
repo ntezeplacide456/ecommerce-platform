@@ -1,0 +1,17 @@
+{% extends "layouts/base.html" %}
+{% load static %}
+{% block title %}Platform operations · Gura Go{% endblock %}
+{% block body_class %}portal-page{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/business-portal.css' %}">{% endblock %}
+{% block body %}
+<main class="portal-shell" data-platform-portal>
+  <header class="portal-header"><a class="portal-brand" href="/"><span class="portal-brand__mark">G</span><span>Gura<span>Go</span><small>PLATFORM</small></span></a><div class="portal-header__actions"><span>Platform operations</span><button class="portal-button portal-button--quiet" type="button" data-logout>Sign out</button></div></header>
+  <section class="portal-content">
+    <div class="portal-intro"><div><p class="portal-eyebrow">CONTROL CENTRE</p><h1>Platform overview</h1><p>Monitor platform activity and review business applications.</p></div></div>
+    <p class="portal-notice" data-platform-message role="status" aria-live="polite">Loading platform overview…</p>
+    <div class="portal-stat-grid" data-platform-stats></div>
+    <section class="portal-panel"><div class="portal-panel__heading"><div><p class="portal-eyebrow">REQUIRES ATTENTION</p><h2>Business applications</h2><p>Applications waiting for a platform review.</p></div></div><div class="portal-review-list" data-pending-businesses></div></section>
+  </section>
+</main>
+{% endblock %}
+{% block extra_js %}<script type="module" src="{% static 'js/pages/platform-portal.js' %}"></script>{% endblock %}

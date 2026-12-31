@@ -14,9 +14,9 @@ def invalidate_business_role_permissions(role):
         invalidate_business_permissions(user_id, role.business_id)
 
 
-def has_business_permission(user, business, permission_code):
+def get_business_permissions(user, business):
     if not user or not user.is_authenticated or not user.is_active or not business:
-        return False
+        return frozenset()
     cache_key = f"biz-permissions:{business.id}:{user.id}"
     permissions = cache.get(cache_key)
     if permissions is None:
@@ -30,16 +30,21 @@ def has_business_permission(user, business, permission_code):
             .prefetch_related("role__permissions")
             .first()
         )
-        if membership is None or membership.role is None:
-            permissions = set()
-        else:
-            permissions = {
+        permissions = (
+            {
                 permission.code
                 for permission in membership.role.permissions.all()
                 if not permission.is_platform_permission
             }
+            if membership and membership.role
+            else set()
+        )
         cache.set(cache_key, permissions, timeout=60)
-    return permission_code in permissions
+    return frozenset(permissions)
+
+
+def has_business_permission(user, business, permission_code):
+    return permission_code in get_business_permissions(user, business)
 
 
 def has_platform_permission(user, permission_code):
@@ -49,46 +54,46 @@ def has_platform_permission(user, permission_code):
 
 
 def get_user_access_payload(user):
-    """Return platform permissions and each active business membership's access."""
+    """Return permitted destinations without disclosing internal role names."""
     from apps.authorization.models import PlatformRole
 
-    platform_roles = PlatformRole.objects.filter(users=user).prefetch_related("permissions")
-    platform_permission_codes = {
-        permission.code
-        for role in platform_roles
-        for permission in role.permissions.all()
-    }
+    has_platform_access = PlatformRole.objects.filter(
+        users=user,
+        permissions__is_platform_permission=True,
+    ).exists()
 
-    memberships = (
-        BusinessMembership.objects.filter(user=user, status=BusinessMembership.Status.ACTIVE)
-        .select_related("business", "role")
-        .prefetch_related("role__permissions")
+    memberships = list(
+        BusinessMembership.objects.filter(
+            user=user,
+            status=BusinessMembership.Status.ACTIVE,
+            role__permissions__is_platform_permission=False,
+        )
+        .select_related("business")
+        .distinct()
+        .order_by("created_at")
     )
-    businesses = []
-    for membership in memberships:
-        role = membership.role
-        valid_role = role is not None and role.business_id == membership.business_id
-        permissions = (
-            [
-                permission
-                for permission in role.permissions.all()
-                if not permission.is_platform_permission
-            ]
-            if valid_role
-            else []
-        )
-        businesses.append(
-            {
-                "id": str(membership.business_id),
-                "name": membership.business.name,
-                "slug": membership.business.slug,
-                "roles": [role.name] if valid_role else [],
-                "permissions": sorted({permission.code for permission in permissions}),
-                "membership_status": membership.status,
-            }
-        )
+    businesses = [
+        {
+            "id": str(membership.business_id),
+            "name": membership.business.name,
+            "slug": membership.business.slug,
+            "membership_status": membership.status,
+            "approval_status": membership.business.approval_status,
+            "publication_status": membership.business.publication_status,
+        }
+        for membership in memberships
+    ]
+
+    if has_platform_access:
+        destination = "/platform/"
+    elif len(businesses) == 1:
+        destination = f"/businesses/{businesses[0]['id']}/manage/"
+    elif len(businesses) > 1:
+        destination = "/workspace/"
+    else:
+        destination = "/account/profile/"
+
     return {
-        "is_platform_admin": bool(platform_permission_codes),
-        "platform_permissions": sorted(platform_permission_codes),
         "businesses": businesses,
+        "destination": destination,
     }

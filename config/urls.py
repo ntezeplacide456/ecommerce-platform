@@ -1,4 +1,3 @@
-
 """
 URL configuration for config project.
 
@@ -22,6 +21,13 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.permissions import AllowAny
 
 from apps.accounts.views import customer_profile_page
+from apps.businesses.pages import (
+    access_gateway_page,
+    business_onboarding_page,
+    business_profile_page,
+    business_workspace_page,
+    platform_portal_page,
+)
 from apps.commerce.dashboard import business_panel_page
 from apps.commerce.urls import urlpatterns as commerce_urlpatterns
 from apps.commerce.views import (
@@ -89,6 +95,16 @@ urlpatterns = [
 ]
 urlpatterns += [
     path("api/v1/", include(commerce_urlpatterns)),
+    path("access/", access_gateway_page, name="access-gateway"),
+    path("workspace/", business_workspace_page, name="business-workspace"),
+    path("businesses/", business_workspace_page, name="business-workspace-list"),
+    path("businesses/new/", business_onboarding_page, name="business-onboarding"),
+    path("platform/", platform_portal_page, name="platform-portal"),
+    path(
+        "businesses/<uuid:business_id>/manage/profile/",
+        business_profile_page,
+        name="business-profile",
+    ),
     path("businesses/<uuid:business_id>/manage/", business_panel_page, name="business-panel"),
     path(
         "businesses/<uuid:business_id>/manage/payments/",
