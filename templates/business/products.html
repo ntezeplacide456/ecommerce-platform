@@ -1,33 +1,76 @@
 {% extends "layouts/base.html" %}
 {% load static %}
-{% block title %}Products · Gura Go Business{% endblock %}
+{% block title %}Product catalogue · Gura Go Business{% endblock %}
 {% block body_class %}portal-page{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/business-portal.css' %}">{% endblock %}
 {% block body %}
 <main id="main" class="portal-shell" data-business-products data-business-id="{{ business_id }}">
   <header class="portal-header"><a class="portal-brand" href="/businesses/{{ business_id }}/manage/"><span class="portal-brand__mark">G</span><span>Gura<span>Go</span><small>BUSINESS</small></span></a><div class="portal-header__actions"><a class="portal-text-link" href="/businesses/{{ business_id }}/manage/">← Overview</a><button class="portal-button portal-button--quiet" type="button" data-logout>Sign out</button></div></header>
   <section class="portal-content">
-    <div class="portal-intro"><div><p class="portal-eyebrow">BUSINESS OPERATIONS</p><h1>Products</h1><p>Manage the products customers can discover in your storefront.</p></div><button class="portal-button portal-button--primary" type="button" data-toggle-product-form hidden>Add a product <span>＋</span></button></div>
-    <p class="portal-notice" data-products-message role="status" aria-live="polite">Loading products…</p>
-    <section class="portal-form portal-product-form" data-product-form-panel hidden>
-      <div class="portal-panel__heading"><div><p class="portal-eyebrow">PRODUCT DETAILS</p><h2>Add a product</h2></div></div>
-      <form data-product-form>
-        <div class="portal-form-grid">
-          <div class="portal-field"><label for="product-name">Product name</label><input id="product-name" name="name" maxlength="240" required></div>
-          <div class="portal-field"><label for="product-sku">SKU <span>Optional</span></label><input id="product-sku" name="sku" maxlength="100"></div>
-          <div class="portal-field"><label for="product-price">Price (RWF)</label><input id="product-price" name="base_price" type="number" min="0" step="0.01" required></div>
-          <div class="portal-field"><label for="product-brand">Brand <span>Optional</span></label><input id="product-brand" name="brand" maxlength="150"></div>
-        </div>
-        <div class="portal-field"><label for="product-short-description">Short description</label><input id="product-short-description" name="short_description" maxlength="500"></div>
-        <div class="portal-field"><label for="product-description">Description</label><textarea id="product-description" name="description" rows="3"></textarea></div>
-        <p class="portal-form-message" data-product-form-message role="status" aria-live="polite"></p>
-        <div class="portal-form-actions"><button class="portal-button portal-button--quiet" type="button" data-cancel-product>Cancel</button><button class="portal-button portal-button--primary" type="submit" data-save-product>Save product</button></div>
-      </form>
-    </section>
-    <section class="portal-panel">
-      <div class="portal-panel__heading"><div><p class="portal-eyebrow">CATALOGUE</p><h2>Your products</h2><p>Product visibility follows your business publication status and access permissions.</p></div></div>
-      <div class="portal-product-list" data-products-list></div>
-    </section>
+    <div class="portal-intro"><div><p class="portal-eyebrow">BUSINESS OPERATIONS</p><h1>Product catalogue</h1><p>Manage products, categories, options and storefront visibility.</p></div><button class="portal-button portal-button--primary" type="button" data-toggle-product-form hidden>Add product ＋</button></div>
+    <p class="portal-notice" data-products-message role="status" aria-live="polite">Loading catalogue…</p>
+    <div class="portal-catalogue-layout">
+      <aside class="portal-panel portal-categories-panel">
+        <div class="portal-panel__heading"><p class="portal-eyebrow">ORGANISATION</p><h2>Categories</h2><p>Build parent and child categories for your storefront.</p></div>
+        <form data-category-form class="portal-category-form">
+          <div class="portal-field"><label for="category-name">Category name</label><input id="category-name" name="name" required maxlength="200"></div>
+          <div class="portal-field"><label for="category-parent">Parent category</label><select id="category-parent" name="parent_id"><option value="">Top-level category</option></select></div>
+          <div class="portal-field"><label for="category-description">Description</label><textarea id="category-description" name="description" rows="2"></textarea></div>
+          <button class="portal-button portal-button--quiet" type="submit" data-save-category>Create category</button><p class="portal-form-message" data-category-message role="status"></p>
+        </form>
+        <div class="portal-category-tree" data-category-tree></div>
+        <details class="portal-advanced"><summary>Product attributes</summary><form data-attribute-form><div class="portal-field"><label for="attribute-name">Attribute name</label><input id="attribute-name" name="name" placeholder="Colour, Size…" required></div><div class="portal-field"><label for="attribute-type">Value type</label><select id="attribute-type" name="data_type"><option>TEXT</option><option>NUMBER</option><option>COLOR</option><option>SELECT</option><option>BOOLEAN</option></select></div><label class="portal-check"><input type="checkbox" name="is_variant_attribute" checked> Used for variants</label><button class="portal-button portal-button--quiet" type="submit">Create attribute</button></form><div data-attribute-list></div><form data-attribute-value-form><div class="portal-field"><label for="attribute-value-parent">Attribute</label><select id="attribute-value-parent" name="attribute_id" required></select></div><div class="portal-field"><label for="attribute-value">New value</label><input id="attribute-value" name="value" required></div><button class="portal-button portal-button--quiet" type="submit">Add value</button><p class="portal-form-message" data-attribute-message></p></form></details>
+      </aside>
+      <div class="portal-catalogue-main">
+        <section class="portal-form portal-product-form" data-product-form-panel hidden>
+          <div class="portal-panel__heading"><p class="portal-eyebrow">PRODUCT INFORMATION</p><h2 data-product-form-title>Add a product</h2><p>Complete the core details, catalogue placement and storefront settings.</p></div>
+          <form data-product-form>
+            <div class="portal-form-grid">
+              <div class="portal-field"><label for="product-name">Product name</label><input id="product-name" name="name" maxlength="240" required></div>
+              <div class="portal-field"><label for="product-sku">SKU</label><input id="product-sku" name="sku" maxlength="100"></div>
+              <div class="portal-field"><label for="product-price">Base price (RWF)</label><input id="product-price" name="base_price" type="number" min="0" step="0.01" required></div>
+              <div class="portal-field"><label for="product-brand">Brand</label><input id="product-brand" name="brand" maxlength="150"></div>
+              <div class="portal-field"><label for="product-type">Product type</label><select id="product-type" name="product_type"><option value="SIMPLE">Simple product</option><option value="VARIABLE">Variable product</option></select></div>
+              <div class="portal-field"><label for="product-visibility">Storefront visibility</label><select id="product-visibility" name="visibility"><option value="PUBLIC">Public</option><option value="HIDDEN">Hidden</option><option value="RESTRICTED">Restricted</option></select></div>
+            </div>
+            <div class="portal-field"><label for="product-categories">Categories</label><select id="product-categories" name="category_ids" multiple size="5" data-product-categories></select><small>Select one or more categories. Use Ctrl/Cmd for multiple selections.</small></div>
+            <div class="portal-field"><label for="product-short-description">Short description</label><input id="product-short-description" name="short_description" maxlength="500"></div>
+            <div class="portal-field"><label for="product-description">Full description</label><textarea id="product-description" name="description" rows="4"></textarea></div>
+            <details class="portal-advanced"><summary>Search engine optimisation</summary><div class="portal-form-grid"><div class="portal-field"><label for="product-seo-title">SEO title</label><input id="product-seo-title" name="seo_title" maxlength="200"></div><div class="portal-field"><label for="product-seo-description">SEO description</label><input id="product-seo-description" name="seo_description" maxlength="500"></div></div></details>
+            <p class="portal-form-message" data-product-form-message role="status" aria-live="polite"></p>
+            <div class="portal-form-actions"><button class="portal-button portal-button--quiet" type="button" data-cancel-product>Cancel</button><button class="portal-button portal-button--primary" type="submit" data-save-product>Save product</button></div>
+          </form>
+        </section>
+        <section class="portal-panel">
+          <div class="portal-panel__heading"><p class="portal-eyebrow">CATALOGUE</p><h2>Your products</h2><p>Edit product details and manage variable-product options.</p></div>
+          <div class="portal-product-list" data-products-list></div>
+        </section>
+        <section class="portal-panel" data-inventory-panel hidden><div class="portal-panel__heading"><p class="portal-eyebrow">STOCK CONTROL</p><h2 data-inventory-product-name>Initialise stock</h2></div><form data-inventory-form><div class="portal-form-grid"><div class="portal-field"><label for="stock-quantity">Quantity on hand</label><input id="stock-quantity" name="quantity_on_hand" type="number" min="0" step="1" required></div><div class="portal-field"><label for="stock-reason">Reason</label><input id="stock-reason" name="reason" value="Initial stock"></div></div><p class="portal-form-message" data-inventory-message></p><button class="portal-button portal-button--primary" type="submit">Save stock</button></form></section>
+        <section class="portal-panel portal-variant-panel" data-variant-panel hidden>
+          <div class="portal-panel__heading"><p class="portal-eyebrow">PRODUCT OPTIONS</p><h2 data-variant-product-name>Variants</h2><p>Define each sellable option with its own SKU and price.</p></div>
+          <form data-variant-form><div class="portal-form-grid">
+            <div class="portal-field"><label for="variant-sku">Variant SKU</label><input id="variant-sku" name="sku" required maxlength="100"></div>
+            <div class="portal-field"><label for="variant-barcode">Barcode</label><input id="variant-barcode" name="barcode"></div>
+            <div class="portal-field"><label for="variant-price">Explicit price (optional)</label><input id="variant-price" name="explicit_price" type="number" min="0" step="0.01"></div>
+            <div class="portal-field"><label for="variant-adjustment">Price adjustment</label><input id="variant-adjustment" name="price_adjustment" type="number" step="0.01" value="0"></div>
+          </div><div class="portal-field"><label for="variant-attributes">Attribute values</label><select id="variant-attributes" name="attribute_value_ids" multiple size="4" data-variant-attributes></select><small>Choose values configured for your business. Attribute value management is exposed when supported by the account's API permissions.</small></div>
+          <p class="portal-form-message" data-variant-message role="status"></p><button class="portal-button portal-button--primary" type="submit" data-save-variant>Add variant</button></form>
+          <div class="portal-product-list" data-variant-list></div>
+        </section>
+        <section class="portal-panel">
+          <div class="portal-panel__heading"><p class="portal-eyebrow">PRICING & PROMOTIONS</p><h2>Promotions</h2><p>Create business promotions and manage discount windows.</p></div>
+          <form data-promotion-form><div class="portal-form-grid">
+            <div class="portal-field"><label for="promotion-name">Promotion name</label><input id="promotion-name" name="name" required></div>
+            <div class="portal-field"><label for="promotion-type">Applies to</label><select id="promotion-type" name="promotion_type"><option value="BUSINESS_WIDE">Entire business</option><option value="PRODUCT">Product</option><option value="CATEGORY">Category</option><option value="VARIANT">Variant</option><option value="QUANTITY_BASED">Quantity based</option></select></div>
+            <div class="portal-field"><label for="promotion-discount-type">Discount type</label><select id="promotion-discount-type" name="discount_type"><option value="PERCENTAGE">Percentage</option><option value="FIXED_AMOUNT">Fixed amount</option><option value="FIXED_PRICE">Fixed price</option></select></div>
+            <div class="portal-field"><label for="promotion-value">Discount value</label><input id="promotion-value" name="discount_value" type="number" min="0" step="0.01" required></div>
+            <div class="portal-field"><label for="promotion-start">Starts at</label><input id="promotion-start" name="starts_at" type="datetime-local" required></div>
+            <div class="portal-field"><label for="promotion-end">Ends at</label><input id="promotion-end" name="ends_at" type="datetime-local" required></div>
+          </div><p class="portal-form-message" data-promotion-message role="status"></p><button class="portal-button portal-button--quiet" type="submit">Create promotion</button></form>
+          <div class="portal-product-list" data-promotion-list></div>
+        </section>
+      </div>
+    </div>
   </section>
 </main>
 {% endblock %}
