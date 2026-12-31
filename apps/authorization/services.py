@@ -59,10 +59,13 @@ def get_user_access_payload(user):
     """Return permitted destinations without disclosing internal role names."""
     from apps.authorization.models import PlatformRole
 
-    has_platform_access = user.is_superuser or PlatformRole.objects.filter(
-        users=user,
-        permissions__is_platform_permission=True,
-    ).exists()
+    has_platform_access = (
+        user.is_superuser
+        or PlatformRole.objects.filter(
+            users=user,
+            permissions__is_platform_permission=True,
+        ).exists()
+    )
 
     memberships = list(
         BusinessMembership.objects.filter(
