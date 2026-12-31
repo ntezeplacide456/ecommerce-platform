@@ -18,6 +18,7 @@ export const listMyOrders = (options = {}) => apiGet("/orders/", options);
 export const getMyOrder = (orderId, options = {}) => apiGet(`/orders/${encodeURIComponent(orderId)}/`, options);
 export const getMyProfile = (options = {}) => apiGet("/account/profile/", options);
 export const updateMyProfile = (payload, options = {}) => apiPatch("/account/profile/", payload, options);
+export const changeMyPassword = (payload, options = {}) => apiPost("/auth/password/change/", payload, options);
 export const listBusinessOrders = (businessId, options = {}) => apiGet(businessPath(businessId, "orders"), options);
 export const getOrderPaymentInstructions = (orderId, options = {}) =>
   apiGet(`/orders/${encodeURIComponent(orderId)}/payment-instructions/`, options);
