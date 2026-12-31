@@ -1,155 +1,5 @@
-
-# from django.core.cache import cache
-# from django.db.models import Q
-# from django.shortcuts import get_object_or_404
-# from rest_framework.permissions import AllowAny
-# from rest_framework.response import Response
-# from rest_framework.views import APIView
-
-# from apps.businesses.models import Business
-# from apps.categories.models import Category
-# from apps.products.models import Product
-
-# from .serializers import (
-#     CatalogBusinessHeaderSerializer,
-#     CatalogProductSerializer,
-# )
-
-# ALLOWED_ORDERING_FIELDS = {
-#     "published_at": "published_at",
-#     "-published_at": "-published_at",
-#     "base_price": "base_price",
-#     "-base_price": "-base_price",
-#     "name": "name",
-#     "-name": "-name",
-#     "created_at": "created_at",
-#     "-created_at": "-created_at",
-# }
-
-
-# def _parse_category_ids(request) -> list[str]:
-#     raw_values = []
-#     for param in ("category", "category_id", "category_ids"):
-#         val = request.query_params.get(param)
-#         if val:
-#             raw_values.extend([part.strip() for part in val.split(",") if part.strip()])
-#     return list(dict.fromkeys(raw_values))
-
-
-# def _apply_catalog_filters(queryset, request):
-#     category_ids = _parse_category_ids(request)
-#     if category_ids:
-#         queryset = queryset.filter(category_links__category_id__in=category_ids).distinct()
-
-#     search = (request.query_params.get("search") or request.query_params.get("q") or "").strip()
-#     if search:
-#         queryset = queryset.filter(
-#             Q(name__icontains=search)
-#             | Q(short_description__icontains=search)
-#             | Q(description__icontains=search)
-#             | Q(brand__icontains=search)
-#             | Q(sku__icontains=search)
-#             | Q(business__name__icontains=search)
-#         )
-
-#     ordering = (request.query_params.get("ordering") or "-published_at").strip()
-#     order_field = ALLOWED_ORDERING_FIELDS.get(ordering, "-published_at")
-#     return queryset.order_by(order_field)
-
-
-# class PublicCatalogProductListView(APIView):
-#     permission_classes = [AllowAny]
-
-#     def get(self, request):
-#         query_sig = request.META.get("QUERY_STRING", "")
-#         cache_key = f"catalog:public:products:v2:{query_sig}"
-#         cached = cache.get(cache_key)
-#         if cached is not None:
-#             return Response(cached)
-
-#         queryset = Product.objects.filter(
-#             publication_status=Product.PublicationStatus.PUBLISHED,
-#             visibility=Product.Visibility.PUBLIC,
-#             business__approval_status=Business.ApprovalStatus.APPROVED,
-#             business__publication_status=Business.PublicationStatus.PUBLISHED,
-#         ).select_related("business")
-
-#         products = _apply_catalog_filters(queryset, request)[:100]
-#         data = CatalogProductSerializer(products, many=True).data
-#         cache.set(cache_key, data, timeout=60)
-#         return Response(data)
-
-
-# class PublicCatalogProductDetailView(APIView):
-#     permission_classes = [AllowAny]
-
-#     def get(self, request, product_id):
-#         cache_key = f"catalog:public:product:{product_id}:v2"
-#         cached = cache.get(cache_key)
-#         if cached is not None:
-#             return Response(cached)
-
-#         product = get_object_or_404(
-#             Product.objects.select_related("business"),
-#             pk=product_id,
-#             publication_status=Product.PublicationStatus.PUBLISHED,
-#             visibility=Product.Visibility.PUBLIC,
-#             business__approval_status=Business.ApprovalStatus.APPROVED,
-#             business__publication_status=Business.PublicationStatus.PUBLISHED,
-#         )
-#         data = CatalogProductSerializer(product).data
-#         cache.set(cache_key, data, timeout=60)
-#         return Response(data)
-
-
-# class PublicCatalogCategoryListView(APIView):
-#     permission_classes = [AllowAny]
-
-#     def get(self, request):
-#         cache_key = "catalog:public:categories:v1"
-#         cached = cache.get(cache_key)
-#         if cached is not None:
-#             return Response(cached)
-
-#         categories = Category.objects.filter(
-#             publication_status=Category.PublicationStatus.PUBLISHED,
-#             visibility=Category.Visibility.PUBLIC,
-#             business__approval_status=Business.ApprovalStatus.APPROVED,
-#             business__publication_status=Business.PublicationStatus.PUBLISHED,
-#         ).values("id", "name", "slug", "parent_id", "sort_order")
-#         data = list(categories)
-#         cache.set(cache_key, data, timeout=60)
-#         return Response(data)
-
-
-# class PublicBusinessCatalogView(APIView):
-#     permission_classes = [AllowAny]
-
-#     def get(self, request, business_id):
-#         business = get_object_or_404(
-#             Business,
-#             pk=business_id,
-#             approval_status=Business.ApprovalStatus.APPROVED,
-#             publication_status=Business.PublicationStatus.PUBLISHED,
-#         )
-#         queryset = Product.objects.filter(
-#             business=business,
-#             publication_status=Product.PublicationStatus.PUBLISHED,
-#             visibility=Product.Visibility.PUBLIC,
-#         ).select_related("business")
-
-#         products = _apply_catalog_filters(queryset, request)[:100]
-#         return Response(
-#             {
-#                 "business": CatalogBusinessHeaderSerializer(business).data,
-#                 "products": CatalogProductSerializer(products, many=True).data,
-#             }
-#         )
-from django.db import transaction
+from django.db.models import Q
 from django.shortcuts import get_object_or_404
-from django.utils import timezone
-from django.utils.text import slugify
-from rest_framework import status
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -164,7 +14,7 @@ from .models import Category
 def _serialize_category(category: Category) -> dict:
     return {
         "id": str(category.id),
-        "business_id": str(category.business_id),
+        "business_id": str(category.business_id) if category.business_id else None,
         "parent_id": str(category.parent_id) if category.parent_id else None,
         "name": category.name,
         "slug": category.slug,
@@ -178,7 +28,7 @@ def _serialize_category(category: Category) -> dict:
     }
 
 
-def _get_business_for_user(user, business_id, permission_code: str) -> Business:
+def _get_business(user, business_id, permission_code: str) -> Business:
     business = get_object_or_404(Business, pk=business_id)
     if not has_business_permission(user, business, permission_code):
         raise PermissionDenied("Not authorized for this business.")
@@ -189,60 +39,29 @@ class CategoryListCreateView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request, business_id):
-        business = _get_business_for_user(request.user, business_id, "category.view")
-        categories = Category.objects.filter(business=business).order_by("sort_order", "name")
-        return Response([_serialize_category(c) for c in categories])
-
-    @transaction.atomic
-    def post(self, request, business_id):
-        business = _get_business_for_user(request.user, business_id, "category.create")
-        name = (request.data.get("name") or "").strip()
-        if not name:
-            return Response({"name": ["This field is required."]}, status=status.HTTP_400_BAD_REQUEST)
-
-        parent = None
-        parent_id = request.data.get("parent_id") or request.data.get("parent")
-        if parent_id:
-            parent = get_object_or_404(Category, pk=parent_id, business=business)
-
-        slug = (request.data.get("slug") or slugify(name) or "category")[:260]
-        publication_status = request.data.get(
-            "publication_status", Category.PublicationStatus.DRAFT
-        )
-        published_at = (
-            timezone.now()
-            if publication_status == Category.PublicationStatus.PUBLISHED
-            else None
-        )
-
-        category = Category.objects.create(
-            business=business,
-            parent=parent,
-            name=name,
-            slug=slug,
-            description=request.data.get("description", ""),
-            sort_order=int(request.data.get("sort_order", 0) or 0),
-            publication_status=publication_status,
-            visibility=request.data.get("visibility", Category.Visibility.PUBLIC),
-            published_at=published_at,
-        )
-        return Response(_serialize_category(category), status=status.HTTP_201_CREATED)
+        business = _get_business(request.user, business_id, "category.view")
+        categories = Category.objects.filter(
+            Q(business=business) | Q(business__isnull=True)
+        ).order_by("sort_order", "name")
+        return Response([_serialize_category(item) for item in categories])
 
 
 class CategoryTreeView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request, business_id):
-        business = _get_business_for_user(request.user, business_id, "category.view")
+        business = _get_business(request.user, business_id, "category.view")
         categories = list(
-            Category.objects.filter(business=business).order_by("sort_order", "name")
+            Category.objects.filter(Q(business=business) | Q(business__isnull=True))
+            .select_related("parent")
+            .order_by("sort_order", "name")
         )
-        nodes = {c.id: {**_serialize_category(c), "children": []} for c in categories}
+        nodes = {item.id: {**_serialize_category(item), "children": []} for item in categories}
         roots = []
-        for cat in categories:
-            node = nodes[cat.id]
-            if cat.parent_id and cat.parent_id in nodes:
-                nodes[cat.parent_id]["children"].append(node)
+        for category in categories:
+            node = nodes[category.id]
+            if category.parent_id and category.parent_id in nodes:
+                nodes[category.parent_id]["children"].append(node)
             else:
                 roots.append(node)
         return Response(roots)
@@ -252,49 +71,46 @@ class CategoryDetailView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request, business_id, category_id):
-        business = _get_business_for_user(request.user, business_id, "category.view")
-        category = get_object_or_404(Category, pk=category_id, business=business)
+        business = _get_business(request.user, business_id, "category.view")
+        category = get_object_or_404(
+            Category.objects.filter(Q(business=business) | Q(business__isnull=True)),
+            pk=category_id,
+        )
         return Response(_serialize_category(category))
 
-    @transaction.atomic
     def patch(self, request, business_id, category_id):
-        business = _get_business_for_user(request.user, business_id, "category.update")
+        business = _get_business(request.user, business_id, "category.update")
         category = get_object_or_404(Category, pk=category_id, business=business)
-
-        if "name" in request.data and request.data["name"]:
+        if "name" in request.data:
             category.name = str(request.data["name"]).strip()
-        if "slug" in request.data and request.data["slug"]:
-            category.slug = str(request.data["slug"]).strip()[:260]
+        if "slug" in request.data:
+            category.slug = str(request.data["slug"]).strip()[:220]
         if "description" in request.data:
             category.description = request.data["description"] or ""
         if "sort_order" in request.data:
             category.sort_order = int(request.data["sort_order"] or 0)
         if "visibility" in request.data:
             category.visibility = request.data["visibility"]
-        if "parent_id" in request.data or "parent" in request.data:
-            parent_id = request.data.get("parent_id", request.data.get("parent"))
-            category.parent = (
-                get_object_or_404(Category, pk=parent_id, business=business)
-                if parent_id
-                else None
-            )
         if "publication_status" in request.data:
             category.publication_status = request.data["publication_status"]
-            if (
-                category.publication_status == Category.PublicationStatus.PUBLISHED
-                and not category.published_at
-            ):
-                category.published_at = timezone.now()
-
+        if "parent_id" in request.data or "parent" in request.data:
+            parent_id = request.data.get("parent_id", request.data.get("parent"))
+            parent = (
+                get_object_or_404(Category, pk=parent_id, business=business)
+                if parent_id else None
+            )
+            if parent and parent.pk == category.pk:
+                from rest_framework.exceptions import ValidationError
+                raise ValidationError({"parent_id": "A category cannot be its own parent."})
+            category.parent = parent
         category.save()
         return Response(_serialize_category(category))
 
     def put(self, request, business_id, category_id):
         return self.patch(request, business_id, category_id)
 
-    @transaction.atomic
     def delete(self, request, business_id, category_id):
-        business = _get_business_for_user(request.user, business_id, "category.delete")
+        business = _get_business(request.user, business_id, "category.delete")
         category = get_object_or_404(Category, pk=category_id, business=business)
         category.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
+        return Response(status=204)
