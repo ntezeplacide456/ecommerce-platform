@@ -10,6 +10,7 @@ class CategoryAdmin(admin.ModelAdmin):
     )
     list_filter = ("publication_status", "visibility", "business")
     search_fields = ("name", "slug", "description")
+    prepopulated_fields = {"slug": ("name",)}
     ordering = ("sort_order", "name")
     autocomplete_fields = ("parent",)
     fieldsets = (
