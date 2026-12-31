@@ -27,6 +27,7 @@ from common.health.views import api_health
 SpectacularAPIView.permission_classes = [AllowAny]
 SpectacularSwaggerView.permission_classes = [AllowAny]
 from apps.marketplace import views as marketplace_views
+from apps.commerce.urls import urlpatterns as commerce_urlpatterns
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -66,6 +67,4 @@ urlpatterns = [
     path("search/", marketplace_views.search, name="marketplace-search"),
     path("businesses/<uuid:business_id>/", marketplace_views.business_storefront, name="marketplace-business"),
 ]
-urlpatterns += [
-   
-]
+urlpatterns += [path("api/v1/", include(commerce_urlpatterns))]
