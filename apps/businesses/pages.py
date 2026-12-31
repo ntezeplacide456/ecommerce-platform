@@ -70,5 +70,9 @@ def business_payment_reviews_page(request, business_id):
     return render(
         request,
         "business/payment-reviews.html",
-        {"business": business, "business_id": str(business.id), "active_nav": "payment-reviews"},
+        {
+            "business": business,
+            "business_id": str(business.id),
+            "active_nav": "payment-reviews",
+        },
     )
