@@ -39,7 +39,9 @@ class Category(models.Model):
             models.UniqueConstraint(fields=("slug",), name="unique_global_category_slug"),
         ]
         indexes = [
-            models.Index(fields=("parent", "publication_status"), name="category_parent_status_idx"),
+            models.Index(
+                fields=("parent", "publication_status"), name="category_parent_status_idx"
+            ),
         ]
         ordering = ("sort_order", "name")
 
