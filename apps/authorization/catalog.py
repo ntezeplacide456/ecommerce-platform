@@ -46,6 +46,8 @@ BUSINESS_PERMISSIONS = [
     "order.view",
     "order.update",
     "order.fulfill",
+    "payment.manage",
+    "payment.verify",
     "promotion.create",
     "promotion.update",
     "promotion.activate",
