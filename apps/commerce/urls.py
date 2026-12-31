@@ -1,7 +1,9 @@
 from django.urls import path
+from .dashboard import BusinessDashboardSummaryView
 from .views import BusinessOrderListView, BusinessPaymentMethodDetailView, BusinessPaymentMethodsView, BusinessPaymentSubmissionListView, CartView, CheckoutView, CustomerOrderListView, OrderPaymentInstructionsView, ReviewOfflinePaymentView, SubmitOfflinePaymentView
 
 urlpatterns = [
+    path("businesses/<uuid:business_id>/dashboard/", BusinessDashboardSummaryView.as_view()),
     path("businesses/<uuid:business_id>/cart/", CartView.as_view()),
     path("businesses/<uuid:business_id>/checkout/", CheckoutView.as_view()),
     path("orders/", CustomerOrderListView.as_view()),

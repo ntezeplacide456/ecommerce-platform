@@ -1,0 +1,86 @@
+{% extends "layouts/base.html" %}
+{% load static %}
+{% block title %}Business workspace · {{ business.name }} · Gura Go{% endblock %}
+{% block body_class %}business-workspace-page{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/business-panel.css' %}">{% endblock %}
+{% block body %}
+<div class="business-workspace" data-business-panel data-business-id="{{ business.id }}">
+  <aside class="business-sidebar" id="business-sidebar" aria-label="Business workspace navigation">
+    <a class="business-brand" href="/" aria-label="Gura Go home">
+      <span class="business-brand__mark">G</span><span class="business-brand__word">Gura<span>Go</span><small>BUSINESS</small></span>
+    </a>
+    <div class="business-switcher">
+      <span class="business-switcher__avatar">{{ business.name|slice:":1"|upper }}</span>
+      <span class="business-switcher__details"><strong>{{ business.name }}</strong><small>Business workspace</small></span>
+      <span class="business-switcher__chevron" aria-hidden="true">⌄</span>
+    </div>
+    <p class="business-nav__label">WORKSPACE</p>
+    <nav class="business-nav">
+      {% if can.business_view %}<a class="business-nav__link is-active" href="/businesses/{{ business.id }}/manage/" aria-current="page"><span class="business-nav__icon">▦</span>Overview</a>{% endif %}
+      {% if can.product_view %}<a class="business-nav__link is-upcoming" href="#products" aria-disabled="true"><span class="business-nav__icon">◇</span>Products <small>Next</small></a>{% endif %}
+      {% if can.order_view %}<a class="business-nav__link is-upcoming" href="#orders" aria-disabled="true"><span class="business-nav__icon">▤</span>Orders <small>Next</small></a>{% endif %}
+      {% if can.payment_verify %}<a class="business-nav__link is-upcoming" href="#payments" aria-disabled="true"><span class="business-nav__icon">↗</span>Payment reviews <small>Next</small></a>{% endif %}
+    </nav>
+    <p class="business-nav__label business-nav__label--spaced">MANAGE</p>
+    <nav class="business-nav">
+      {% if can.payment_manage %}<a class="business-nav__link" href="/businesses/{{ business.id }}/manage/payments/"><span class="business-nav__icon">◎</span>Payment settings</a>{% endif %}
+      {% if can.inventory_view %}<span class="business-nav__link is-disabled"><span class="business-nav__icon">▥</span>Inventory <small>Coming soon</small></span>{% endif %}
+      {% if can.member_view %}<span class="business-nav__link is-disabled"><span class="business-nav__icon">♙</span>Members <small>Coming soon</small></span>{% endif %}
+      {% if can.role_view %}<span class="business-nav__link is-disabled"><span class="business-nav__icon">⚙</span>Roles &amp; access <small>Coming soon</small></span>{% endif %}
+      {% if can.business_update %}<span class="business-nav__link is-disabled"><span class="business-nav__icon">⌂</span>Business profile <small>Coming soon</small></span>{% endif %}
+    </nav>
+    <div class="business-sidebar__bottom">
+      <a class="business-store-link" href="/businesses/{{ business.id }}/"><span>↗</span> View public storefront</a>
+      <div class="business-sidebar__user"><span class="business-sidebar__user-avatar">{{ request.user.first_name|default:request.user.username|slice:":1"|upper }}</span><span><strong>{{ request.user.get_full_name|default:request.user.username }}</strong><small>Signed in</small></span></div>
+    </div>
+  </aside>
+
+  <main class="business-main" id="main">
+    <header class="business-topbar">
+      <div class="business-topbar__left">
+        <button class="business-menu-toggle" type="button" aria-label="Toggle navigation" aria-controls="business-sidebar" aria-expanded="false" data-sidebar-toggle>☰</button>
+        <div class="business-breadcrumb"><span>Workspace</span><span>/</span><strong>Overview</strong></div>
+      </div>
+      <div class="business-topbar__right">
+        <span class="business-topbar__date">Business dashboard</span>
+        <a class="business-topbar__store" href="/businesses/{{ business.id }}/">View storefront <span>↗</span></a>
+      </div>
+    </header>
+
+    <div class="business-content">
+      <section class="business-welcome">
+        <div><p class="business-eyebrow">YOUR BUSINESS AT A GLANCE</p><h1>Good to see you{% if request.user.first_name %}, {{ request.user.first_name }}{% endif %}.</h1><p>Here’s what’s happening with {{ business.name }} today.</p></div>
+        <span class="business-status business-status--{{ business.approval_status|lower }}"><i></i>{{ business.approval_status|title }}</span>
+      </section>
+      {% if business.approval_status != "APPROVED" %}
+      <div class="business-alert" role="status"><span class="business-alert__icon">!</span><div><strong>Your business is {{ business.approval_status|lower }}.</strong><p>Some selling and storefront features may be limited until your business is approved.</p></div></div>
+      {% endif %}
+
+      <section class="business-metrics" aria-label="Business performance overview">
+        {% if can.product_view %}<article class="business-metric"><div class="business-metric__top"><span>Products</span><span class="business-metric__icon business-metric__icon--orange">◇</span></div><strong data-stat="products.total">—</strong><small><b data-stat="products.published">—</b> published products</small></article>{% endif %}
+        {% if can.order_view %}<article class="business-metric"><div class="business-metric__top"><span>Total orders</span><span class="business-metric__icon business-metric__icon--blue">▤</span></div><strong data-stat="orders.total">—</strong><small><b data-stat="orders.awaiting_payment">—</b> awaiting payment</small></article>{% endif %}
+        {% if can.payment_verify %}<article class="business-metric business-metric--attention"><div class="business-metric__top"><span>Payments to review</span><span class="business-metric__icon business-metric__icon--amber">◷</span></div><strong data-stat="payments.awaiting_review">—</strong><small>Require your attention</small></article>{% endif %}
+        {% if can.order_view %}<article class="business-metric"><div class="business-metric__top"><span>Completed sales</span><span class="business-metric__icon business-metric__icon--green">↗</span></div><strong class="business-metric__money"><span>RWF</span> <b data-stat="orders.completed_value">—</b></strong><small>Value of completed orders</small></article>{% endif %}
+      </section>
+
+      <section class="business-section">
+        <div class="business-section__heading"><div><p class="business-eyebrow">GET THINGS DONE</p><h2>Quick actions</h2><p>Shortcuts to the tools available to your account.</p></div></div>
+        <div class="business-quick-actions">
+          {% if can.product_create %}<a class="business-action-card business-action-card--primary" href="#products"><span class="business-action-card__icon">＋</span><span><strong>Add or manage products</strong><small>Build and maintain your product catalogue.</small></span><b>→</b></a>{% endif %}
+          {% if can.order_view %}<a class="business-action-card" href="#orders"><span class="business-action-card__icon">▤</span><span><strong>Manage orders</strong><small>Review customer orders and their progress.</small></span><b>→</b></a>{% endif %}
+          {% if can.payment_verify %}<a class="business-action-card" href="#payments"><span class="business-action-card__icon">◷</span><span><strong>Verify payments</strong><small>Check customer references and confirm payments.</small></span><b>→</b></a>{% endif %}
+          {% if can.payment_manage %}<a class="business-action-card" href="/businesses/{{ business.id }}/manage/payments/"><span class="business-action-card__icon">◎</span><span><strong>Payment instructions</strong><small>Set up Mobile Money and MoMo Pay details.</small></span><b>→</b></a>{% endif %}
+        </div>
+      </section>
+
+      <section class="business-bottom-grid">
+        <article class="business-info-card"><div class="business-info-card__heading"><div><p class="business-eyebrow">BUSINESS PROFILE</p><h2>{{ business.name }}</h2></div><span class="business-info-card__symbol">⌂</span></div><p>Your business workspace brings your products, orders and payment operations together.</p><div class="business-info-card__footer"><span>Approval status</span><strong>{{ business.approval_status|title }}</strong></div></article>
+        <article class="business-help-card"><span class="business-help-card__icon">✦</span><h2>Build your storefront</h2><p>Keep your business information and payment instructions up to date so customers know how to shop and pay.</p>{% if can.payment_manage %}<a href="/businesses/{{ business.id }}/manage/payments/">Configure payment methods <span>→</span></a>{% else %}<span class="business-help-card__note">Ask your business administrator for payment settings access.</span>{% endif %}</article>
+      </section>
+      <p class="business-dashboard-error" data-dashboard-error role="status" aria-live="polite"></p>
+      <footer class="business-footer"><span>© {% now "Y" %} Gura Go Business</span><span>Made for businesses in Rwanda</span></footer>
+    </div>
+  </main>
+</div>
+{% endblock %}
+{% block extra_js %}<script type="module" src="{% static 'js/pages/business-panel.js' %}"></script>{% endblock %}
