@@ -1,5 +1,6 @@
 import uuid
 
+from django.core.files.storage import default_storage
 from django.db import models
 
 
@@ -33,6 +34,10 @@ class ProductMedia(models.Model):
         default=ProcessingStatus.PENDING,
     )
     created_at = models.DateTimeField(auto_now_add=True)
+
+    @property
+    def url(self):
+        return default_storage.url(self.storage_key)
 
     class Meta:
         indexes = [
