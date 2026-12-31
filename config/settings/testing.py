@@ -1,8 +1,6 @@
 # import os
 
-# import os
-
-from .base import *  # noqa: F403
+# from .base import *  # noqa: F403
 
 # DEBUG = False
 # EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
@@ -32,11 +30,6 @@ PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 # Hardcode DB (no env)
 DATABASES["default"].update(  # noqa: F405
     {  # noqa: F405
-        "HOST": os.environ.get("POSTGRES_HOST", "localhost"),
-        "PORT": os.environ.get("POSTGRES_PORT", "5432"),
-        "USER": os.environ.get("POSTGRES_USER", "ecommerce"),
-        "PASSWORD": os.environ.get("POSTGRES_PASSWORD", "change-me"),
-        "NAME": os.environ.get("POSTGRES_DB", "ecommerce"),
         "CONN_MAX_AGE": 0,
         "TEST": {"NAME": "test_ecommerce"},
     }
