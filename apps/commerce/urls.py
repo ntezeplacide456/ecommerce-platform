@@ -1,7 +1,9 @@
 from django.urls import path
+from .views import business_payment_settings_page
 from .views import BusinessOrderListView, BusinessPaymentMethodDetailView, BusinessPaymentMethodsView, BusinessPaymentSubmissionListView, CartView, CheckoutView, CustomerOrderListView, OrderPaymentInstructionsView, ReviewOfflinePaymentView, SubmitOfflinePaymentView
 
 urlpatterns = [
+    path("businesses/<uuid:business_id>/manage/payments/", business_payment_settings_page, name="business-payment-settings"),
     path("businesses/<uuid:business_id>/cart/", CartView.as_view()),
     path("businesses/<uuid:business_id>/checkout/", CheckoutView.as_view()),
     path("orders/", CustomerOrderListView.as_view()),
