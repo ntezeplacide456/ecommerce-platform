@@ -417,6 +417,16 @@ def business_payment_settings_page(request, business_id):
     )
 
 
+
+@never_cache
+def business_payment_reviews_page(request, business_id):
+    business = get_object_or_404(Business, pk=business_id)
+    return render(
+        request,
+        "business/payment-reviews.html",
+        {"business": business, "business_id": str(business.id), "active_nav": "payment-reviews"},
+    )
+
 def customer_order_payment_page(request, order_id):
     return render(request, "commerce/order-payment.html", {"order_id": str(order_id)})
 
