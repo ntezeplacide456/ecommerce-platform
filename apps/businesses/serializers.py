@@ -72,7 +72,13 @@ class RoleSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         )
-        read_only_fields = ("id", "is_system", "permission_codes", "created_at", "updated_at")
+        read_only_fields = (
+            "id",
+            "is_system",
+            "permission_codes",
+            "created_at",
+            "updated_at",
+        )
 
     def get_permission_codes(self, obj):
         return list(
