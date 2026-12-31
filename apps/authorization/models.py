@@ -1,8 +1,10 @@
+import re
 import uuid
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, models, transaction
+from django.utils.text import slugify
 
 
 def normalize_permission_code(value: str, max_length: int = 100) -> str:
