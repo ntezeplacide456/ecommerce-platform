@@ -1,221 +1,45 @@
-import { apiGet, apiPost } from "../api/client.js";
-import { createProduct, listBusinessProducts } from "../api/products.api.js";
+import { apiGet, apiPost, apiPatch, apiDelete } from "../api/client.js";
+import { createProduct, listBusinessProducts, getBusinessProduct, updateProduct } from "../api/products.api.js";
 
 const root = document.querySelector("[data-business-products]");
 if (root) {
   const businessId = root.dataset.businessId;
-  const message = root.querySelector("[data-products-message]");
-  const list = root.querySelector("[data-products-list]");
-  const formPanel = root.querySelector("[data-product-form-panel]");
-  const form = root.querySelector("[data-product-form]");
-  const formMessage = root.querySelector("[data-product-form-message]");
-  const toggleForm = root.querySelector("[data-toggle-product-form]");
-  const saveButton = root.querySelector("[data-save-product]");
+  const $ = (selector) => root.querySelector(selector);
+  const message = $("[data-products-message]");
+  const list = $("[data-products-list]");
+  const formPanel = $("[data-product-form-panel]");
+  const form = $("[data-product-form]");
+  const formMessage = $("[data-product-form-message]");
+  const toggleForm = $("[data-toggle-product-form]");
+  const saveButton = $("[data-save-product]");
   let access = { permissions: {}, business: {} };
+  let categories = [];
+  let editingId = null;
+  let activeVariantProduct = null;
 
   const login = () => window.location.assign(`/login/?next=${encodeURIComponent(window.location.pathname)}`);
-  const node = (tag, text, className) => {
-    const item = document.createElement(tag);
-    if (text !== undefined) item.textContent = text;
-    if (className) item.className = className;
-    return item;
-  };
-  const formatPrice = (value, currency = "RWF") =>
-    `${currency} ${new Intl.NumberFormat("en-RW", { maximumFractionDigits: 0 }).format(Number(value || 0))}`;
-
-  const load = async () => {
-    if (!sessionStorage.getItem("access_token")) {
-      login();
-      return;
-    }
-    try {
-      // Product management must not depend on the commerce dashboard. A missing
-      // commerce_order table must not prevent catalogue reads or product creation.
-      const [user, products] = await Promise.all([
-        apiGet("/auth/me/"),
-        listBusinessProducts(businessId),
-      ]);
-      const business = (user.businesses || []).find(
-        (item) => String(item.id) === String(businessId),
-      );
-      if (!business) {
-        window.location.assign(user.destination || "/access/");
-        return;
-      }
-
-      const capabilities = new Set(business.capabilities || []);
-      access = {
-        business,
-        permissions: Object.fromEntries(
-          [...capabilities].map((permission) => [permission, true]),
-        ),
-      };
-      try {
-        const dashboard = await apiGet(
-          `/businesses/${encodeURIComponent(businessId)}/dashboard/`,
-        );
-        access = dashboard;
-      } catch (dashboardError) {
-        // The product endpoint remains authoritative for product access.
-        // Keep the product list usable if unrelated dashboard statistics fail.
-        if (dashboardError.status === 401) {
-          login();
-          return;
-        }
-      }
-
-      const permissions = access.permissions || {};
-      toggleForm.hidden = permissions["product.create"] !== true;
-      render(Array.isArray(products) ? products : []);
-      if (message) {
-        message.textContent = `${products.length} product${products.length === 1 ? "" : "s"} in this workspace.`;
-      }
-    } catch (error) {
-      if (error.status === 401) login();
-      else if (error.status === 403 || error.status === 404) {
-        window.location.assign(`/businesses/${encodeURIComponent(businessId)}/manage/`);
-      } else if (message) message.textContent = error.message || "Products could not be loaded.";
-    }
-  };
-
-  const render = (products) => {
-    list.replaceChildren();
-    if (!products.length) {
-      const empty = node("div", undefined, "portal-empty");
-      empty.append(node("div", "◇", "portal-empty__icon"));
-      empty.append(node("h2", "Your catalogue is ready"));
-      empty.append(node("p", "Add your first product to start building your storefront catalogue."));
-      if (access.permissions?.["product.create"]) {
-        const add = node("button", "Add your first product", "portal-button portal-button--primary");
-        add.type = "button";
-        add.addEventListener("click", openForm);
-        empty.append(add);
-      }
-      list.append(empty);
-      return;
-    }
-
-    for (const product of products) {
-      const card = node("article", undefined, "portal-product-row");
-      const mark = node("span", "◇", "portal-product-row__mark");
-      const details = node("div", undefined, "portal-product-row__details");
-      details.append(node("strong", product.name));
-      details.append(node("small", product.sku ? `SKU: ${product.sku}` : "No SKU assigned"));
-      const price = node("strong", formatPrice(product.base_price, product.currency), "portal-product-row__price");
-      const status = node("span", String(product.publication_status || "DRAFT").toLowerCase(), "portal-business-card__status");
-      const actions = node("div", undefined, "portal-product-row__actions");
-
-      if (
-        product.publication_status === "PUBLISHED" &&
-        access.permissions?.["product.unpublish"]
-      ) {
-        const action = node("button", "Unpublish", "portal-button portal-button--quiet");
-        action.type = "button";
-        action.addEventListener("click", () => changePublication(product, "unpublish", action));
-        actions.append(action);
-      } else if (
-        product.publication_status !== "ARCHIVED" &&
-        access.permissions?.["product.publish"] &&
-        access.business?.approval_status === "APPROVED" &&
-        access.business?.publication_status === "PUBLISHED"
-      ) {
-        const action = node("button", "Publish", "portal-button portal-button--primary");
-        action.type = "button";
-        action.addEventListener("click", () => changePublication(product, "publish", action));
-        actions.append(action);
-      }
-
-      if (
-        product.publication_status !== "ARCHIVED" &&
-        access.permissions?.["product.delete"]
-      ) {
-        const archive = node("button", "Archive", "portal-text-link");
-        archive.type = "button";
-        archive.addEventListener("click", () => archiveProduct(product, archive));
-        actions.append(archive);
-      }
-
-      card.append(mark, details, price, status, actions);
-      list.append(card);
-    }
-  };
-
-  const openForm = () => {
-    formPanel.hidden = false;
-    form?.elements.namedItem("name")?.focus();
-  };
-  const closeForm = () => {
-    formPanel.hidden = true;
-    form?.reset();
-    formMessage.textContent = "";
-  };
-
-  toggleForm?.addEventListener("click", openForm);
-  root.querySelector("[data-cancel-product]")?.addEventListener("click", closeForm);
-
-  form?.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    saveButton.disabled = true;
-    saveButton.textContent = "Saving…";
-    formMessage.textContent = "";
-    const values = new FormData(form);
-    const payload = {
-      name: String(values.get("name") || "").trim(),
-      sku: String(values.get("sku") || "").trim(),
-      base_price: String(values.get("base_price") || "").trim(),
-      currency: "RWF",
-      brand: String(values.get("brand") || "").trim(),
-      short_description: String(values.get("short_description") || "").trim(),
-      description: String(values.get("description") || "").trim(),
-    };
-    try {
-      await createProduct(businessId, payload);
-      closeForm();
-      await load();
-    } catch (error) {
-      if (error.status === 401) login();
-      else formMessage.textContent = error.message || "Product could not be saved.";
-    } finally {
-      saveButton.disabled = false;
-      saveButton.textContent = "Save product";
-    }
-  });
-
-  const changePublication = async (product, action, button) => {
-    button.disabled = true;
-    try {
-      await apiPost(
-        `/businesses/${encodeURIComponent(businessId)}/products/${encodeURIComponent(product.id)}/${action}/`,
-        {},
-      );
-      await load();
-    } catch (error) {
-      button.disabled = false;
-      if (message) message.textContent = error.message || "Product publication could not be changed.";
-    }
-  };
-
-  const archiveProduct = async (product, button) => {
-    if (!window.confirm(`Archive “${product.name}”? It will no longer be available in the storefront.`)) return;
-    button.disabled = true;
-    try {
-      await apiPost(
-        `/businesses/${encodeURIComponent(businessId)}/products/${encodeURIComponent(product.id)}/archive/`,
-        {},
-      );
-      await load();
-    } catch (error) {
-      button.disabled = false;
-      if (message) message.textContent = error.message || "Product could not be archived.";
-    }
-  };
-
-  root.querySelector("[data-logout]")?.addEventListener("click", () => {
-    sessionStorage.removeItem("access_token");
-    sessionStorage.removeItem("refresh_token");
-    sessionStorage.removeItem("user");
-    window.location.assign("/login/");
-  });
-
+  const node = (tag, value, className) => { const el=document.createElement(tag); if(value!==undefined) el.textContent=value; if(className) el.className=className; return el; };
+  const esc = (value) => String(value ?? "");
+  const formatPrice = (value,currency="RWF") => `${currency} ${new Intl.NumberFormat("en-RW",{maximumFractionDigits:0}).format(Number(value||0))}`;
+  const endpoint = (suffix) => `/businesses/${encodeURIComponent(businessId)}/${suffix}`;
+  const flatten = (items,depth=0) => items.flatMap(item=>[{...item,depth},...flatten(item.children||[],depth+1)]);
+  const categoryTree = (items) => { const target=$("[data-category-tree]"), parent=$("#category-parent"), picker=$("[data-product-categories]"); target.replaceChildren(); parent.replaceChildren(new Option("Top-level category","")); picker.replaceChildren(); for(const item of flatten(items)){ const label=`${"— ".repeat(item.depth)}${item.name}`; target.append(node("div",label,"portal-category-item")); parent.add(new Option(label,item.id)); picker.add(new Option(label,item.id)); } };
+  const loadCategories = async () => { categories=await apiGet(endpoint("categories/tree/")); categoryTree(categories); };
+  const loadAttributes = async () => { try { const attrs=await apiGet(endpoint("attributes/")); const select=$("[data-variant-attributes]"); select.replaceChildren(); for(const attr of attrs){ for(const value of (attr.values||[])){ select.add(new Option(`${attr.name}: ${value.display_label||value.value}`,value.id)); } } } catch { /* Attribute values are optional until exposed by the server. */ } };
+  const render = (products) => { list.replaceChildren(); if(!products.length){ const empty=node("div",undefined,"portal-empty"); empty.append(node("h2","Your catalogue is ready"),node("p","Create a product and organise it into categories.")); list.append(empty); return; } for(const product of products){ const card=node("article",undefined,"portal-product-row"); const thumb=node("div","◇","portal-product-row__mark"); const details=node("div",undefined,"portal-product-row__details"); details.append(node("strong",product.name),node("small",`${product.sku||"No SKU"} · ${product.product_type||"SIMPLE"} · ${product.publication_status}`)); const actions=node("div",undefined,"portal-product-row__actions"); const edit=node("button","Edit","portal-button portal-button--quiet"); edit.type="button"; edit.addEventListener("click",()=>editProduct(product)); actions.append(edit); if(product.product_type==="VARIABLE"){const variants=node("button","Variants","portal-button portal-button--quiet");variants.type="button";variants.addEventListener("click",()=>openVariants(product));actions.append(variants);} if(product.publication_status==="PUBLISHED"&&access.permissions["product.unpublish"]){const b=node("button","Unpublish","portal-button portal-button--quiet");b.type="button";b.addEventListener("click",()=>publication(product,"unpublish",b));actions.append(b);}else if(product.publication_status!=="ARCHIVED"&&access.permissions["product.publish"]){const b=node("button","Publish","portal-button portal-button--primary");b.type="button";b.addEventListener("click",()=>publication(product,"publish",b));actions.append(b);} if(product.publication_status!=="ARCHIVED"&&access.permissions["product.delete"]){const b=node("button","Archive","portal-text-link");b.type="button";b.addEventListener("click",()=>archive(product,b));actions.append(b);} card.append(thumb,details,node("strong",formatPrice(product.base_price,product.currency),"portal-product-row__price"),actions);list.append(card);} };
+  const load = async () => { if(!sessionStorage.getItem("access_token")) return login(); try { const [user,products]=await Promise.all([apiGet("/auth/me/"),listBusinessProducts(businessId)]); const business=(user.businesses||[]).find(x=>String(x.id)===String(businessId)); if(!business){window.location.assign(user.destination||"/access/");return;} access={business,permissions:Object.fromEntries((business.capabilities||[]).map(x=>[x,true]))}; try{access=await apiGet(endpoint("dashboard/"));}catch(e){if(e.status===401)return login();} toggleForm.hidden=access.permissions?.["product.create"]!==true; render(products); message.textContent=`${products.length} product${products.length===1?"":"s"} in this workspace.`; await loadCategories(); await loadAttributes(); await loadPromotions(); }catch(e){if(e.status===401)login();else if(e.status===403||e.status===404)window.location.assign(endpoint("manage/"));else message.textContent=e.message||"Catalogue could not be loaded."; } };
+  const openForm = () => { editingId=null;form.reset();formPanel.hidden=false;$("[data-product-form-title]").textContent="Add a product";saveButton.textContent="Save product";formMessage.textContent=""; };
+  const closeForm = () => {formPanel.hidden=true;form.reset();editingId=null;formMessage.textContent="";};
+  const editProduct = async (product) => { try{const item=await getBusinessProduct(businessId,product.id);editingId=item.id;for(const key of ["name","sku","base_price","brand","product_type","visibility","short_description","description","seo_title","seo_description"]){if(form.elements.namedItem(key))form.elements.namedItem(key).value=item[key]??"";} const ids=new Set(item.category_ids||[]);for(const option of $("#product-categories").options)option.selected=ids.has(option.value);formPanel.hidden=false;$("[data-product-form-title]").textContent="Edit product";saveButton.textContent="Save changes";formMessage.textContent="";formPanel.scrollIntoView({behavior:"smooth",block:"start"});}catch(e){message.textContent=e.message||"Product details could not be loaded."; } };
+  toggleForm.addEventListener("click",openForm);$("[data-cancel-product]").addEventListener("click",closeForm);
+  form.addEventListener("submit",async(e)=>{e.preventDefault();saveButton.disabled=true;saveButton.textContent="Saving…";formMessage.textContent="";const data=new FormData(form);const category_ids=[...$("#product-categories").selectedOptions].map(o=>o.value);const payload={name:String(data.get("name")).trim(),sku:String(data.get("sku")||"").trim(),base_price:String(data.get("base_price")),currency:"RWF",brand:String(data.get("brand")||"").trim(),product_type:data.get("product_type"),visibility:data.get("visibility"),short_description:String(data.get("short_description")||"").trim(),description:String(data.get("description")||"").trim(),seo_title:String(data.get("seo_title")||"").trim(),seo_description:String(data.get("seo_description")||"").trim(),category_ids};try{if(editingId)await updateProduct(businessId,editingId,payload);else await createProduct(businessId,payload);closeForm();await load();}catch(err){formMessage.textContent=err.message||"Product could not be saved.";}finally{saveButton.disabled=false;saveButton.textContent=editingId?"Save changes":"Save product";}});
+  $("[data-category-form]").addEventListener("submit",async(e)=>{e.preventDefault();const f=e.currentTarget,d=new FormData(f),out=$("[data-category-message]"),b=$("[data-save-category]");b.disabled=true;try{await apiPost(endpoint("categories/"),{name:d.get("name"),parent_id:d.get("parent_id")||null,description:d.get("description")||""});f.reset();out.textContent="Category created.";await loadCategories();}catch(err){out.textContent=err.message||"Category could not be created.";}finally{b.disabled=false;}});
+  const openVariants = async(product) => {activeVariantProduct=product;$("[data-variant-product-name]").textContent=`Variants · ${product.name}`;const panel=$("[data-variant-panel]");panel.hidden=false;await loadVariants();panel.scrollIntoView({behavior:"smooth",block:"start"});};
+  const loadVariants = async() => {if(!activeVariantProduct)return;const rows=await apiGet(endpoint(`products/${activeVariantProduct.id}/variants/`));const target=$("[data-variant-list]");target.replaceChildren();if(!rows.length)target.append(node("p","No variants yet.","portal-notice"));for(const item of rows){const row=node("div",undefined,"portal-product-row");const info=node("div",undefined,"portal-product-row__details");info.append(node("strong",item.sku),node("small",`Price: ${item.explicit_price??"Uses base price"} · Adjustment: ${item.price_adjustment}`));const del=node("button","Remove","portal-text-link");del.type="button";del.addEventListener("click",async()=>{if(confirm("Delete this variant?")){await apiDelete(endpoint(`products/${activeVariantProduct.id}/variants/${item.id}/`));await loadVariants();}});row.append(info,del);target.append(row);}};
+  $("[data-variant-form]").addEventListener("submit",async(e)=>{e.preventDefault();const d=new FormData(e.currentTarget),out=$("[data-variant-message]");try{await apiPost(endpoint(`products/${activeVariantProduct.id}/variants/`),{sku:d.get("sku"),barcode:d.get("barcode"),price_adjustment:d.get("price_adjustment")||"0",explicit_price:d.get("explicit_price")||null,attribute_value_ids:[...$("#variant-attributes").selectedOptions].map(o=>o.value)});e.currentTarget.reset();out.textContent="Variant added.";await loadVariants();}catch(err){out.textContent=err.message||"Variant could not be saved."; }});
+  const publication=async(product,action,b)=>{b.disabled=true;try{await apiPost(endpoint(`products/${product.id}/${action}/`),{});await load();}catch(e){b.disabled=false;message.textContent=e.message||"Publication update failed.";}};const archive=async(product,b)=>{if(!confirm(`Archive “${product.name}”?`))return;b.disabled=true;try{await apiPost(endpoint(`products/${product.id}/archive/`),{});await load();}catch(e){b.disabled=false;message.textContent=e.message||"Archive failed."; }};
+  const loadPromotions=async()=>{try{const items=await apiGet(endpoint("promotions/"));const target=$("[data-promotion-list]");target.replaceChildren();for(const p of items){const row=node("div",undefined,"portal-product-row");row.append(node("strong",p.name),node("small",`${p.discount_type} ${p.discount_value} · ${p.status}`));target.append(row);}}catch{}};
+  $("[data-promotion-form]").addEventListener("submit",async(e)=>{e.preventDefault();const d=new FormData(e.currentTarget),out=$("[data-promotion-message]");const payload={name:d.get("name"),promotion_type:d.get("promotion_type"),discount_type:d.get("discount_type"),discount_value:d.get("discount_value"),starts_at:new Date(d.get("starts_at")).toISOString(),ends_at:new Date(d.get("ends_at")).toISOString()};try{await apiPost(endpoint("promotions/"),payload);e.currentTarget.reset();out.textContent="Promotion created as a draft.";await loadPromotions();}catch(err){out.textContent=err.message||"Promotion could not be created."; }});
+  $("[data-logout]").addEventListener("click",()=>{sessionStorage.removeItem("access_token");sessionStorage.removeItem("refresh_token");sessionStorage.removeItem("user");window.location.assign("/login/");});
   load();
 }
