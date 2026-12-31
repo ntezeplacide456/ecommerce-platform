@@ -73,4 +73,4 @@ REST_FRAMEWORK["DEFAULT_PARSER_CLASSES"] = [  # noqa: F405
 REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]["auth_register"] = "1000/hour"  # noqa: F405
 REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]["auth_login"] = "1000/min"     # noqa: F405
 REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]["auth_verify"] = "1000/hour"   # noqa: F405
-REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]["auth_password"] = "1000/hour" # noqa: F405
+REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]["auth_password"] = "1000/hour"  # noqa: F405, S105
