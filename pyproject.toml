@@ -51,6 +51,7 @@ line-length = 100
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "S", "C4"]
+ignore = ["E501", "I001"]
 
 [tool.ruff.format]
 quote-style = "double"
