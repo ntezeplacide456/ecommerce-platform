@@ -28,7 +28,7 @@ SECRET_KEY = "012e97bc45e5977dcf6825756299aedf72869d6985bd9f30b5615135881d024b"
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 
 # Hardcode DB (no env)
-DATABASES["default"].update(
+DATABASES["default"].update(  # noqa: F405
     {  # noqa: F405
         "HOST": "localhost",
         "PORT": "5432",
