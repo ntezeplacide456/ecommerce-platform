@@ -1,8 +1,9 @@
 {% extends "layouts/base.html" %}
 {% load static %}
 {% block title %}Payment instructions · Gura Go Business{% endblock %}
-{% block body_class %}portal-page{% endblock %}
+{% block body_class %}business-workspace-page{% endblock %}
 {% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/pages/business-panel.css' %}">
 <link rel="stylesheet" href="{% static 'css/pages/business-portal.css' %}">
 <link rel="stylesheet" href="{% static 'css/pages/business-payments.css' %}">
 {% endblock %}
@@ -11,33 +12,29 @@
   {% include "business/_portal_sidebar.html" %}
   <main class="business-main" id="main">
     {% include "business/_portal_topbar.html" with page_title="Payments" %}
-    <div class="business-content">
-  <header class="portal-header">
-    <a class="portal-brand" href="/businesses/{{ business.id }}/manage/"><span class="portal-brand__mark">G</span><span>Gura<span>Go</span><small>BUSINESS</small></span></a>
-    <a class="portal-text-link" href="/businesses/{{ business.id }}/manage/">Back to overview</a>
-  </header>
-  <section class="portal-content business-payments" data-business-payments data-business-id="{{ business.id }}">
-    <div class="portal-form-heading"><p class="portal-eyebrow">WORKSPACE SETTINGS</p><h1>Offline payment instructions</h1><p>Manage the mobile-money details customers use to pay for your products.</p></div>
-    <div class="business-payments__grid">
-      <section class="portal-form">
-        <h2 class="h3">Add payment instructions</h2>
-        <form data-payment-form class="stack">
-          <label class="form-field"><span>Applies to</span><select class="input" name="scope" data-scope><option value="BUSINESS">All products (business default)</option><option value="PRODUCT">One specific product</option></select></label>
-          <label class="form-field" data-product-field hidden><span>Product</span><select class="input" name="product" data-product><option value="">Select a product</option></select></label>
-          <label class="form-field"><span>Payment method</span><select class="input" name="method_type" data-method-type><option value="MOBILE_MONEY">Mobile money phone number</option><option value="MOMO_PAY">MoMo Pay code</option></select></label>
-          <label class="form-field"><span>Recipient / account name</span><input class="input" name="recipient_name" maxlength="200" placeholder="Business account name" required></label>
-          <label class="form-field" data-phone-field><span>Mobile-money phone number</span><input class="input" name="phone_number" type="tel" maxlength="32" placeholder="e.g. 0788909090"></label>
-          <label class="form-field" data-code-field hidden><span>MoMo Pay code</span><input class="input" name="payment_code" maxlength="80" placeholder="e.g. 908989"></label>
-          <label class="form-field"><span>Additional instructions (optional)</span><textarea class="input" name="instructions" rows="3" maxlength="500" placeholder="Include any helpful payment instructions."></textarea></label>
-          <p class="text-muted" data-form-message role="status" aria-live="polite"></p>
-          <button class="portal-button portal-button--primary" type="submit" data-submit>Save payment instructions</button>
-        </form>
-      </section>
-      <section class="stack">
-        <div><h2 class="h3">Configured payment methods</h2><p class="text-muted">Product-specific methods override the business default for that product.</p></div>
-        <div class="stack" data-payment-method-list aria-live="polite"><div class="portal-form">Loading payment methods…</div></div>
-      </section>
-    </div>
+    <div class="business-content business-payments" data-business-payments data-business-id="{{ business_id }}">
+      <section class="business-welcome"><div><p class="business-eyebrow">PAYMENT CONFIGURATION</p><h1>Payment instructions</h1><p>Manage the payment details customers use when paying for your products.</p></div></section>
+      <div class="business-payments__grid">
+        <section class="portal-form">
+          <h2 class="h3">Add payment instructions</h2>
+          <form data-payment-form class="stack">
+            <label class="form-field"><span>Applies to</span><select class="input" name="scope" data-scope><option value="BUSINESS">All products (business default)</option><option value="PRODUCT">One specific product</option></select></label>
+            <label class="form-field" data-product-field hidden><span>Product</span><select class="input" name="product" data-product><option value="">Select a product</option></select></label>
+            <label class="form-field"><span>Payment method</span><select class="input" name="method_type" data-method-type><option value="MOBILE_MONEY">Mobile money phone number</option><option value="MOMO_PAY">MoMo Pay code</option></select></label>
+            <label class="form-field"><span>Recipient / account name</span><input class="input" name="recipient_name" maxlength="200" required></label>
+            <label class="form-field" data-phone-field><span>Mobile-money phone number</span><input class="input" name="phone_number" type="tel" maxlength="32"></label>
+            <label class="form-field" data-code-field hidden><span>MoMo Pay code</span><input class="input" name="payment_code" maxlength="80"></label>
+            <label class="form-field"><span>Additional instructions (optional)</span><textarea class="input" name="instructions" rows="3" maxlength="500"></textarea></label>
+            <p class="text-muted" data-form-message role="status" aria-live="polite"></p>
+            <button class="portal-button portal-button--primary" type="submit" data-submit>Save payment instructions</button>
+          </form>
+        </section>
+        <section class="stack">
+          <div><h2 class="h3">Configured payment methods</h2><p class="text-muted">Product-specific methods override the business default for that product.</p></div>
+          <div class="stack" data-payment-method-list aria-live="polite"><div class="portal-form">Loading payment methods…</div></div>
+        </section>
+      </div>
+      <p class="business-dashboard-error" data-portal-error role="status" aria-live="polite"></p>
     </div>
   </main>
 </div>
