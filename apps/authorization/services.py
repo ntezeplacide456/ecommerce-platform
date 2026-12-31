@@ -69,7 +69,11 @@ def get_user_access_payload(user):
         role = membership.role
         valid_role = role is not None and role.business_id == membership.business_id
         permissions = (
-            [permission for permission in role.permissions.all() if not permission.is_platform_permission]
+            [
+                permission
+                for permission in role.permissions.all()
+                if not permission.is_platform_permission
+            ]
             if valid_role
             else []
         )
