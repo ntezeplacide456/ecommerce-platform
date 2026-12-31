@@ -8,8 +8,8 @@ from rest_framework.views import APIView
 from apps.authorization.services import has_business_permission
 from apps.businesses.models import Business
 
-from .models import Attribute
-from .serializers import AttributeSerializer
+from .models import Attribute, AttributeValue
+from .serializers import AttributeSerializer, AttributeValueSerializer
 
 
 class AttributeListCreateView(APIView):
@@ -54,3 +54,26 @@ class AttributeDetailView(APIView):
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(AttributeSerializer(attribute).data)
+
+
+
+class AttributeValueListCreateView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, business_id, attribute_id):
+        business = get_object_or_404(Business, pk=business_id)
+        attribute = get_object_or_404(Attribute, pk=attribute_id, business=business)
+        if not has_business_permission(request.user, business, "attribute.view"):
+            raise PermissionDenied("Not authorized to view attribute values.")
+        values = AttributeValue.objects.filter(attribute=attribute).order_by("sort_order", "value")
+        return Response(AttributeValueSerializer(values, many=True).data)
+
+    def post(self, request, business_id, attribute_id):
+        business = get_object_or_404(Business, pk=business_id)
+        attribute = get_object_or_404(Attribute, pk=attribute_id, business=business)
+        if not has_business_permission(request.user, business, "attribute.update"):
+            raise PermissionDenied("Not authorized to manage attribute values.")
+        serializer = AttributeValueSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        value = serializer.save(attribute=attribute)
+        return Response(AttributeValueSerializer(value).data, status=201)
