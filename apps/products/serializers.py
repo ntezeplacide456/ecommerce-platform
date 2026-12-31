@@ -12,14 +12,39 @@ class ProductSerializer(serializers.ModelSerializer):
     class Meta:
         model = Product
         fields = (
-            "id", "name", "slug", "sku", "short_description", "description", "brand",
-            "base_price", "currency", "publication_status", "visibility", "product_type",
-            "metadata", "seo_title", "seo_description", "category_ids", "primary_image",
-            "published_at", "archived_at", "created_at", "updated_at",
+            "id",
+            "name",
+            "slug",
+            "sku",
+            "short_description",
+            "description",
+            "brand",
+            "base_price",
+            "currency",
+            "publication_status",
+            "visibility",
+            "product_type",
+            "metadata",
+            "seo_title",
+            "seo_description",
+            "category_ids",
+            "primary_image",
+            "published_at",
+            "archived_at",
+            "created_at",
+            "updated_at",
         )
         read_only_fields = (
-            "id", "slug", "sku", "category_ids", "primary_image", "publication_status",
-            "published_at", "archived_at", "created_at", "updated_at",
+            "id",
+            "slug",
+            "sku",
+            "category_ids",
+            "primary_image",
+            "publication_status",
+            "published_at",
+            "archived_at",
+            "created_at",
+            "updated_at",
         )
 
     def get_category_ids(self, obj):
