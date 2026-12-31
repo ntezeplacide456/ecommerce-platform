@@ -4,39 +4,11 @@
 {% block body_class %}business-workspace-page{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/business-panel.css' %}">{% endblock %}
 {% block body %}
-<div class="business-workspace" data-business-panel data-business-id="{{ business_id }}">
-  <aside class="business-sidebar" id="business-sidebar" aria-label="Business workspace navigation">
-    <a class="business-brand" href="/workspace/" aria-label="Business workspaces">
-      <span class="business-brand__mark">G</span><span class="business-brand__word">Gura<span>Go</span><small>BUSINESS</small></span>
-    </a>
-    <a class="business-switcher" href="/workspace/">
-      <span class="business-switcher__avatar" data-business-initial>G</span>
-      <span class="business-switcher__details"><strong data-business-name>Loading workspace…</strong><small>Business workspace</small></span>
-      <span class="business-switcher__chevron" aria-hidden="true">⌄</span>
-    </a>
-    <p class="business-nav__label">WORKSPACE</p>
-    <nav class="business-nav">
-      <a class="business-nav__link is-active" href="/businesses/{{ business_id }}/manage/" aria-current="page"><span class="business-nav__icon">▦</span>Overview</a>
-      <a class="business-nav__link" href="/businesses/{{ business_id }}/manage/profile/" data-permission="business.update"><span class="business-nav__icon">⌂</span>Business profile</a>
-      <a class="business-nav__link" href="/businesses/{{ business_id }}/manage/payments/" data-permission="payment.manage"><span class="business-nav__icon">◎</span>Payment settings</a>
-    </nav>
-    <div class="business-sidebar__bottom">
-      <a class="business-store-link" href="/businesses/{{ business_id }}/"><span>↗</span> View public storefront</a>
-      <button class="business-logout" type="button" data-logout><span>↪</span> Sign out</button>
-    </div>
-  </aside>
+<div class="business-workspace" data-business-panel data-business-portal data-business-id="{{ business_id }}">
+  {% include "business/_portal_sidebar.html" %}
 
   <main class="business-main" id="main">
-    <header class="business-topbar">
-      <div class="business-topbar__left">
-        <button class="business-menu-toggle" type="button" aria-label="Toggle navigation" aria-controls="business-sidebar" aria-expanded="false" data-sidebar-toggle>☰</button>
-        <div class="business-breadcrumb"><a href="/workspace/">Workspaces</a><span>/</span><strong>Overview</strong></div>
-      </div>
-      <div class="business-topbar__right">
-        <span class="business-topbar__date" data-dashboard-date></span>
-        <a class="business-topbar__store" href="/businesses/{{ business_id }}/">View storefront <span>↗</span></a>
-      </div>
-    </header>
+    {% include "business/_portal_topbar.html" with page_title="Overview" %}
 
     <div class="business-content">
       <section class="business-welcome">
@@ -76,4 +48,4 @@
   </main>
 </div>
 {% endblock %}
-{% block extra_js %}<script type="module" src="{% static 'js/pages/business-panel.js' %}"></script>{% endblock %}
+{% block extra_js %}<script type="module" src="{% static 'js/pages/business-portal.js' %}"></script><script type="module" src="{% static 'js/pages/business-panel.js' %}"></script>{% endblock %}
