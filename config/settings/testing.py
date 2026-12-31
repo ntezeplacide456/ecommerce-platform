@@ -1,6 +1,7 @@
 # import os
 
 # from .base import *  # noqa: F403
+from .base import STORAGES as BASE_STORAGES
 
 # DEBUG = False
 # EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
@@ -8,7 +9,7 @@
 # PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 
 STORAGES = {
-    **STORAGES,
+    **BASE_STORAGES,
     "staticfiles": {
         "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
     },
