@@ -78,7 +78,9 @@ class BusinessDashboardSummaryView(APIView):
                 "published": products.filter(
                     publication_status=Product.PublicationStatus.PUBLISHED
                 ).count(),
-                "draft": products.filter(publication_status=Product.PublicationStatus.DRAFT).count(),
+                "draft": products.filter(
+                    publication_status=Product.PublicationStatus.DRAFT
+                ).count(),
             }
         if permissions["order.view"]:
             orders = Order.objects.filter(business=business)
@@ -102,8 +104,12 @@ class BusinessDashboardSummaryView(APIView):
                 "awaiting_review": submissions.filter(
                     status=OfflinePaymentSubmission.Status.SUBMITTED
                 ).count(),
-                "verified": submissions.filter(status=OfflinePaymentSubmission.Status.VERIFIED).count(),
-                "rejected": submissions.filter(status=OfflinePaymentSubmission.Status.REJECTED).count(),
+                "verified": submissions.filter(
+                    status=OfflinePaymentSubmission.Status.VERIFIED
+                ).count(),
+                "rejected": submissions.filter(
+                    status=OfflinePaymentSubmission.Status.REJECTED
+                ).count(),
             }
         summary["permissions"] = permissions
         return Response(summary)
