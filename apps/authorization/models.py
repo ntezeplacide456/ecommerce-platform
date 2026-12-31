@@ -3,8 +3,7 @@
 
 # from django.core.exceptions import ValidationError
 # from django.db import IntegrityError, models, transaction
-# from django.utils.text import slugify
-# from django.conf import settings
+# # from django.conf import settings
 
 # def _normalize_permission_code(raw_code: str, fallback_name: str = "") -> str:
 #     source = (raw_code or "").strip()
@@ -117,12 +116,21 @@
 #     )
 #     created_at = models.DateTimeField(auto_now_add=True)
 #     updated_at = models.DateTimeField(auto_now=True)
+import re
 import uuid
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, models, transaction
 from django.utils.text import slugify
+
+
+def normalize_permission_code(value: str, max_length: int = 100) -> str:
+    """Keep permission namespaces intact (for example, product.create)."""
+    normalized = re.sub(r"[^a-z0-9._-]+", ".", (value or "").strip().lower())
+    normalized = normalized.replace("-", ".")
+    normalized = re.sub(r"\.+", ".", normalized).strip(".")
+    return normalized[:max_length]
 
 
 def generate_unique_permission_code(
@@ -132,12 +140,7 @@ def generate_unique_permission_code(
     exclude_pk=None,
     max_length: int = 100,
 ) -> str:
-    source = (raw_code or "").strip() or (fallback_name or "").strip()
-    base = slugify(source).replace("-", ".").strip(".")
-    if not base:
-        base = "perm"
-    base = base[:80]
-
+    base = normalize_permission_code(raw_code or fallback_name, max_length=80) or "perm"
     qs = Permission.objects.all()
     if exclude_pk is not None:
         qs = qs.exclude(pk=exclude_pk)
@@ -174,7 +177,7 @@ class Permission(models.Model):
         if not (self.code or "").strip() and not (self.name or "").strip():
             raise ValidationError({"code": "Provide a permission code or name."})
         if (self.code or "").strip():
-            self.code = slugify(self.code.strip()).replace("-", ".").strip(".")[: self.CODE_MAX_LENGTH]
+            self.code = normalize_permission_code(self.code, self.CODE_MAX_LENGTH)
 
     def _next_candidate_code(self, base: str, attempt: int) -> str:
         if attempt == 0:
@@ -183,39 +186,30 @@ class Permission(models.Model):
         return f"{base[: self.CODE_MAX_LENGTH - len(suffix)]}{suffix}"
 
     def save(self, *args, **kwargs):
-        explicit_code = (self.code or "").strip()
-        if explicit_code:
-            base = slugify(explicit_code).replace("-", ".").strip(".") or f"perm.{uuid.uuid4().hex[:8]}"
-            # Keep explicit code if it isn't already taken by another row; otherwise append suffix.
-            qs = Permission.objects.filter(code=base[: self.CODE_MAX_LENGTH])
-            if self.pk:
-                qs = qs.exclude(pk=self.pk)
-            if not qs.exists():
-                self.code = base[: self.CODE_MAX_LENGTH]
-                return super().save(*args, **kwargs)
-        else:
-            base = (
-                slugify((self.name or "").strip()).replace("-", ".").strip(".")
-                or f"perm.{uuid.uuid4().hex[:8]}"
-            )
+        explicit_code = normalize_permission_code(self.code, self.CODE_MAX_LENGTH)
+        base = explicit_code or normalize_permission_code(self.name, self.CODE_MAX_LENGTH)
+        base = base or f"perm.{uuid.uuid4().hex[:8]}"
 
-        max_retries = 25
-        for attempt in range(max_retries):
+        existing = Permission.objects.filter(code=base)
+        if self.pk:
+            existing = existing.exclude(pk=self.pk)
+        if not existing.exists():
+            self.code = base
+            return super().save(*args, **kwargs)
+
+        for attempt in range(1, 25):
             candidate = self._next_candidate_code(base, attempt)
-            qs = Permission.objects.filter(code=candidate)
+            queryset = Permission.objects.filter(code=candidate)
             if self.pk:
-                qs = qs.exclude(pk=self.pk)
-            if qs.exists():
+                queryset = queryset.exclude(pk=self.pk)
+            if queryset.exists():
                 continue
-
             self.code = candidate
             try:
                 with transaction.atomic():
                     return super().save(*args, **kwargs)
-            except IntegrityError as exc:
-                if "authorization_permission_code_key" not in str(exc) and attempt == max_retries - 1:
-                    raise
-                if attempt == max_retries - 1:
+            except IntegrityError:
+                if attempt == 24:
                     raise
 
         raise IntegrityError("Unable to allocate a unique Permission.code after retries.")
