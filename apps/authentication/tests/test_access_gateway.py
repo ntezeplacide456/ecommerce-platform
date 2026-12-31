@@ -116,6 +116,7 @@ def test_business_portal_shell_uses_jwt_api_for_authorization():
     assert page.status_code == 200
     assert dashboard.status_code == 401
 
+
 @pytest.mark.django_db
 def test_django_superuser_is_routed_to_platform_operations():
     user = User.objects.create_superuser(
@@ -131,6 +132,7 @@ def test_django_superuser_is_routed_to_platform_operations():
 
     assert response.status_code == 200
     assert response.data["user"]["destination"] == "/platform/"
+
 
 @pytest.mark.django_db
 def test_multiple_business_memberships_route_to_workspace_selector():
