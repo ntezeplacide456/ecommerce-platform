@@ -18,7 +18,7 @@ class Category(models.Model):
         "self", on_delete=models.PROTECT, null=True, blank=True, related_name="children"
     )
     name = models.CharField(max_length=200)
-    slug = models.SlugField(max_length=220, unique=True)
+    slug = models.SlugField(max_length=220)
     description = models.TextField(blank=True)
     publication_status = models.CharField(
         max_length=16,
