@@ -1,0 +1,19 @@
+{% extends "layouts/marketplace.html" %}
+{% load static %}
+{% block title %}My profile — Gura Go{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/customer-workspace.css' %}">{% endblock %}
+{% block content %}
+<section class="container section customer-page" data-customer-profile>
+  <header class="customer-page__header"><div><p class="eyebrow">YOUR ACCOUNT</p><h1 class="h1">Personal profile</h1><p class="text-muted">Keep your contact details up to date for order updates and delivery.</p></div><a href="/account/orders/" class="btn btn--ghost">View orders</a></header>
+  <form class="card customer-profile-form stack" data-profile-form>
+    <div class="customer-profile-form__avatar" data-profile-initials>GG</div>
+    <div class="customer-form__row"><label class="form-field"><span>First name</span><input class="input" name="first_name" autocomplete="given-name" maxlength="150" required></label><label class="form-field"><span>Last name</span><input class="input" name="last_name" autocomplete="family-name" maxlength="150" required></label></div>
+    <label class="form-field"><span>Email address</span><input class="input" name="email" type="email" readonly></label>
+    <label class="form-field"><span>Phone number</span><input class="input" name="phone_number" type="tel" autocomplete="tel" maxlength="32"></label>
+    <div class="customer-profile-meta" data-profile-verification></div>
+    <p class="customer-feedback" role="status" aria-live="polite" data-profile-message></p>
+    <button class="btn btn--primary" type="submit" data-profile-save>Save changes</button>
+  </form>
+</section>
+{% endblock %}
+{% block extra_js %}<script type="module" src="{% static 'js/pages/customer-profile.js' %}"></script>{% endblock %}
