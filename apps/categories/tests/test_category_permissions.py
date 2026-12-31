@@ -2,7 +2,7 @@ import pytest
 from rest_framework.test import APIClient
 
 from apps.accounts.models import User
-from apps.authorization.models import Role
+from apps.authorization.models import Permission, Role
 from apps.businesses.services import register_business
 from apps.categories.models import Category
 from apps.memberships.models import BusinessMembership
@@ -73,9 +73,7 @@ def test_category_manager_can_read_tree_with_category_view_permission():
         email_verified=True,
     )
     role = Role.objects.create(business=business, name="Category Viewer")
-    role.permissions.set(
-        role.permissions.model.objects.filter(code="category.view")
-    )
+    role.permissions.set(Permission.objects.filter(code="category.view"))
     BusinessMembership.objects.create(
         business=business,
         user=viewer,
