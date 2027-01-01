@@ -106,6 +106,7 @@ function renderProduct(p) {
   ]);
 
   content.replaceChildren(el("div", { class: "product-detail" }, [gallery, info]));
+  document.querySelector("[data-product-seo-fallback]")?.remove();
   content.hidden = false;
 }
 

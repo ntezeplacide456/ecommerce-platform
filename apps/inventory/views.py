@@ -15,6 +15,31 @@ from apps.idempotency.services import complete_idempotency_record, get_or_create
 from .services import adjust_inventory
 
 
+class InventoryListView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, business_id):
+        business = get_object_or_404(Business, pk=business_id)
+        if not has_business_permission(request.user, business, "inventory.view"):
+            from rest_framework.exceptions import PermissionDenied
+
+            raise PermissionDenied("Not authorized to view inventory.")
+        items = InventoryItem.objects.filter(business=business).select_related(
+            "product", "variant"
+        ).order_by("product__name")
+        return Response([
+            {
+                "id": str(item.id),
+                "product_id": str(item.product_id),
+                "product_name": item.product.name,
+                "variant_id": str(item.variant_id) if item.variant_id else None,
+                "quantity_on_hand": item.quantity_on_hand,
+                "quantity_reserved": item.quantity_reserved,
+                "quantity_available": item.quantity_available,
+            }
+            for item in items
+        ])
+
 class InventoryAdjustView(APIView):
     permission_classes = [IsAuthenticated]
 

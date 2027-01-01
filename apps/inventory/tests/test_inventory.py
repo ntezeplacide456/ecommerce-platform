@@ -53,3 +53,8 @@ def test_concurrent_style_inventory_adjustment_is_safe():
     assert response.status_code == 200
     item.refresh_from_db()
     assert item.quantity_on_hand == 10
+
+    listing = client.get(f"/api/v1/businesses/{business.id}/inventory/")
+    assert listing.status_code == 200
+    assert listing.data[0]["product_id"] == str(product.id)
+    assert listing.data[0]["quantity_on_hand"] == 10

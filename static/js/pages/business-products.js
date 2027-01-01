@@ -34,10 +34,12 @@ if (root) {
   let products = [];
   let categories = [];
   let attributes = [];
+  let promotions = [];
   let editingId = null;
   let activeVariantProduct = null;
   let activeMediaProduct = null;
   let activeInventoryProduct = null;
+  let inventoryItems = [];
 
   const activateSection = (name) => {
     root.querySelectorAll("[data-catalog-section]").forEach((section) => {
@@ -88,6 +90,16 @@ if (root) {
     categories = await apiGet(endpoint("categories/tree/"));
     renderCategoryTree(categories);
   };
+
+  const categorySearch = $("[data-category-search]");
+  if (categorySearch) {
+    categorySearch.addEventListener("input", () => {
+      const term = categorySearch.value.trim().toLocaleLowerCase();
+      for (const option of $("[data-product-categories]").options) {
+        option.hidden = Boolean(term) && !option.textContent.toLocaleLowerCase().includes(term);
+      }
+    });
+  }
 
   const fillProductPickers = () => {
     const variableProducts = products.filter((product) => product.product_type === "VARIABLE");
@@ -167,10 +179,11 @@ if (root) {
         activateSection("media");
         loadMedia();
       });
-      addAction("Stock", () => {
+      addAction("Stock", async () => {
         activeInventoryProduct = product;
         $("[data-inventory-product-picker]").value = product.id;
         activateSection("inventory");
+        await loadInventory();
       });
       if (product.product_type === "VARIABLE") {
         addAction("Variants", () => {
@@ -225,6 +238,14 @@ if (root) {
       ]) {
         if (form.elements.namedItem(key)) form.elements.namedItem(key).value = item[key] ?? "";
       }
+      const selectedPromotions = new Set(item.assigned_promotion_ids || []);
+      for (const option of $("[data-product-promotions]").options) {
+        option.selected = selectedPromotions.has(option.value);
+      }
+      const selectedAttributes = new Set(item.assigned_attribute_ids || []);
+      for (const option of $("[data-product-attributes]").options) {
+        option.selected = selectedAttributes.has(option.value);
+      }
       const selected = new Set(item.category_ids || []);
       for (const option of $("[data-product-categories]").options) {
         option.selected = selected.has(option.value);
@@ -242,6 +263,8 @@ if (root) {
 
   const loadAttributes = async () => {
     const valueSelect = $("[data-variant-attributes]");
+    const productAttributeSelect = $("[data-product-attributes]");
+    if (productAttributeSelect) productAttributeSelect.replaceChildren();
     const parentSelect = $("[data-attribute-value-form] select[name='attribute_id']");
     const list = $("[data-attribute-list]");
     valueSelect.replaceChildren();
@@ -251,6 +274,7 @@ if (root) {
       attributes = await apiGet(endpoint("attributes/"));
       for (const attribute of attributes) {
         parentSelect.add(new Option(attribute.name, attribute.id));
+        if (productAttributeSelect) productAttributeSelect.add(new Option(`${attribute.name} (${attribute.data_type})`, attribute.id));
         const values = await apiGet(endpoint(`attributes/${attribute.id}/values/`));
         for (const value of values) {
           valueSelect.add(new Option(`${attribute.name}: ${value.display_label || value.value}`, value.id));
@@ -339,6 +363,17 @@ if (root) {
     target.replaceChildren();
     try {
       const items = await apiGet(endpoint("promotions/"));
+      promotions = items.filter((promotion) => promotion.promotion_type === "PRODUCT");
+      const productPromotionSelect = $("[data-product-promotions]");
+      if (productPromotionSelect) {
+        const selected = new Set([...productPromotionSelect.selectedOptions].map((option) => option.value));
+        productPromotionSelect.replaceChildren();
+        for (const promotion of promotions) {
+          const option = new Option(`${promotion.name} · ${promotion.status}`, promotion.id);
+          option.selected = selected.has(promotion.id);
+          productPromotionSelect.add(option);
+        }
+      }
       if (!items.length) target.append(node("p", "No promotions have been created yet.", "portal-notice"));
       for (const promotion of items) {
         const row = node("div", undefined, "portal-product-row");
@@ -369,6 +404,35 @@ if (root) {
       await loadProducts();
     } catch (error) {
       setMessage("[data-products-message]", error.message || "Product could not be archived.");
+    }
+  };
+
+  const loadInventory = async () => {
+    try {
+      inventoryItems = await apiGet(endpoint("inventory/"));
+      const item = inventoryItems.find((row) => row.product_id === activeInventoryProduct?.id && !row.variant_id);
+      const form = $("[data-inventory-form]");
+      const submit = form.querySelector("[type='submit']");
+      const quantity = form.elements.namedItem("quantity_on_hand");
+      const reason = form.elements.namedItem("reason");
+      if (item) {
+        quantity.value = "";
+        quantity.placeholder = "Enter adjustment (+/-)";
+        quantity.min = "";
+        quantity.step = "1";
+        reason.value = "Stock adjustment";
+        submit.textContent = "Adjust stock";
+        setMessage("[data-inventory-message]", `Current stock: ${item.quantity_on_hand} on hand · ${item.quantity_reserved} reserved · ${item.quantity_available} available.`);
+      } else {
+        quantity.value = "";
+        quantity.placeholder = "Initial quantity";
+        quantity.min = "0";
+        reason.value = "Initial stock";
+        submit.textContent = "Set initial stock";
+        setMessage("[data-inventory-message]", "No stock record exists for this product yet.");
+      }
+    } catch (error) {
+      setMessage("[data-inventory-message]", error.message || "Inventory could not be loaded.");
     }
   };
 
@@ -404,7 +468,7 @@ if (root) {
       $("[data-toggle-product-form]").hidden = access.permissions?.["product.create"] !== true;
       renderProducts();
       fillProductPickers();
-      await Promise.all([loadCategories(), loadAttributes(), loadPromotions()]);
+      await Promise.all([loadCategories(), loadAttributes(), loadPromotions(), loadInventory()]);
       const initialSection = window.location.hash.slice(1);
       const allowedSections = ["products", "categories", "variants", "attributes", "media", "inventory", "promotions"];
       activateSection(allowedSections.includes(initialSection) ? initialSection : "products");
@@ -440,6 +504,8 @@ if (root) {
       seo_title: String(data.get("seo_title") || "").trim(),
       seo_description: String(data.get("seo_description") || "").trim(),
       category_ids: [...$("[data-product-categories]").selectedOptions].map((option) => option.value),
+      attribute_ids: [...$("[data-product-attributes]").selectedOptions].map((option) => option.value),
+      promotion_ids: [...$("[data-product-promotions]").selectedOptions].map((option) => option.value),
     };
     button.disabled = true;
     button.textContent = "Saving…";
@@ -543,8 +609,9 @@ if (root) {
     }
   });
 
-  $("[data-inventory-product-picker]").addEventListener("change", (event) => {
+  $("[data-inventory-product-picker]").addEventListener("change", async (event) => {
     activeInventoryProduct = products.find((product) => product.id === event.target.value) || null;
+    await loadInventory();
   });
 
   $("[data-inventory-form]").addEventListener("submit", async (event) => {
@@ -556,13 +623,33 @@ if (root) {
       return;
     }
     try {
-      await apiPost(endpoint("inventory/initialize/"), {
-        product_id: activeInventoryProduct.id,
-        quantity_on_hand: data.get("quantity_on_hand"),
-        reason: data.get("reason"),
-      });
+      const existing = inventoryItems.find((row) => row.product_id === activeInventoryProduct.id && !row.variant_id);
+      if (existing) {
+        const delta = Number(data.get("quantity_on_hand"));
+        if (!Number.isInteger(delta) || delta === 0) {
+          setMessage("[data-inventory-message]", "Enter a non-zero whole-number adjustment. Use a negative value to remove stock.");
+          return;
+        }
+        await apiPost(endpoint("inventory/adjust/"), {
+          inventory_item_id: existing.id,
+          quantity_delta: delta,
+          reason: data.get("reason"),
+        });
+      } else {
+        const quantity = Number(data.get("quantity_on_hand"));
+        if (!Number.isInteger(quantity) || quantity < 0) {
+          setMessage("[data-inventory-message]", "Enter a valid non-negative whole-number opening quantity.");
+          return;
+        }
+        await apiPost(endpoint("inventory/initialize/"), {
+          product_id: activeInventoryProduct.id,
+          quantity_on_hand: quantity,
+          reason: data.get("reason"),
+        });
+      }
       resetForm(formElement);
-      setMessage("[data-inventory-message]", "Initial stock saved.");
+      await loadInventory();
+      setMessage("[data-inventory-message]", "Inventory saved successfully.");
     } catch (error) {
       setMessage("[data-inventory-message]", error.message || "Stock could not be saved. Existing stock must be adjusted, not re-initialised.");
     }

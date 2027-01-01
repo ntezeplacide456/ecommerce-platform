@@ -76,3 +76,22 @@ class ProductCategory(models.Model):
         constraints = [
             models.UniqueConstraint(fields=("product", "category"), name="unique_product_category"),
         ]
+
+
+class ProductAttribute(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    product = models.ForeignKey(
+        Product, on_delete=models.CASCADE, related_name="attribute_links"
+    )
+    attribute = models.ForeignKey(
+        "attributes.Attribute", on_delete=models.PROTECT, related_name="product_links"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=("product", "attribute"),
+                name="unique_product_attribute",
+            ),
+        ]
