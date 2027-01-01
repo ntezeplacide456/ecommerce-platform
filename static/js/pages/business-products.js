@@ -90,6 +90,16 @@ if (root) {
     renderCategoryTree(categories);
   };
 
+  const categorySearch = $("[data-category-search]");
+  if (categorySearch) {
+    categorySearch.addEventListener("input", () => {
+      const term = categorySearch.value.trim().toLocaleLowerCase();
+      for (const option of $("[data-product-categories]").options) {
+        option.hidden = Boolean(term) && !option.textContent.toLocaleLowerCase().includes(term);
+      }
+    });
+  }
+
   const fillProductPickers = () => {
     const variableProducts = products.filter((product) => product.product_type === "VARIABLE");
     const picker = $("[data-variant-product-picker]");
