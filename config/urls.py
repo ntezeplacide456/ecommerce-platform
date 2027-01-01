@@ -91,6 +91,8 @@ urlpatterns = [
     ),
     path("categories/<uuid:category_id>/", marketplace_views.category, name="marketplace-category"),
     path("search/", marketplace_views.search, name="marketplace-search"),
+    path("sitemap.xml", marketplace_views.sitemap_xml, name="sitemap"),
+    path("robots.txt", marketplace_views.robots_txt, name="robots"),
     path(
         "businesses/<uuid:business_id>/",
         marketplace_views.business_storefront,
