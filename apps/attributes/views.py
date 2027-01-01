@@ -51,8 +51,13 @@ class AttributeDetailView(APIView):
         attribute = get_object_or_404(Attribute, pk=attribute_id, business=business)
         if not has_business_permission(request.user, business, "attribute.update"):
             raise PermissionDenied("Not authorized to delete attributes.")
-        if attribute.product_links.exists() or attribute.values.filter(variant_links__isnull=False).exists():
-            raise ValidationError({"detail": "This attribute is assigned to products or variants. Remove those assignments first."})
+        if (
+            attribute.product_links.exists()
+            or attribute.values.filter(variant_links__isnull=False).exists()
+        ):
+            raise ValidationError(
+                {"detail": "This attribute is assigned to products or variants. Remove those assignments first."}
+            )
         attribute.delete()
         return Response(status=204)
     def patch(self, request, business_id, attribute_id):
@@ -110,7 +115,8 @@ class AttributeValueDetailView(APIView):
         if not has_business_permission(request.user, business, "attribute.update"):
             raise PermissionDenied("Not authorized to delete attribute values.")
         if value.variant_links.exists():
-            from rest_framework.exceptions import ValidationError
-            raise ValidationError({"detail": "This value is used by a variant. Update the variant first."})
+            raise ValidationError(
+                {"detail": "This value is used by a variant. Update the variant first."}
+            )
         value.delete()
         return Response(status=204)
