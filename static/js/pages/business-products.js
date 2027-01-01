@@ -591,6 +591,7 @@ if (root) {
       $("[data-toggle-product-form]").hidden = access.permissions?.["product.create"] !== true;
       renderProducts();
       fillProductPickers();
+      await loadInventoryVariantOptions();
       await Promise.all([loadCategories(), loadAttributes(), loadPromotions(), loadInventory()]);
       const initialSection = window.location.hash.slice(1);
       const allowedSections = ["products", "categories", "variants", "attributes", "media", "inventory", "promotions"];
