@@ -59,7 +59,7 @@ class ProductSerializer(serializers.ModelSerializer):
         return [str(link.category_id) for link in obj.category_links.all()]
 
     def get_assigned_promotion_ids(self, obj):
-        return [str(link.promotion_id) for link in obj.promotion_links.all()]
+        return [str(link.promotion_id) for link in obj.promotionproduct_set.all()]
 
     def get_assigned_attribute_ids(self, obj):
         return [str(link.attribute_id) for link in obj.attribute_links.all()]
