@@ -38,6 +38,7 @@ if (root) {
   let activeVariantProduct = null;
   let activeMediaProduct = null;
   let activeInventoryProduct = null;
+  let inventoryItems = [];
 
   const activateSection = (name) => {
     root.querySelectorAll("[data-catalog-section]").forEach((section) => {
@@ -372,6 +373,35 @@ if (root) {
     }
   };
 
+  const loadInventory = async () => {
+    try {
+      inventoryItems = await apiGet(endpoint("inventory/"));
+      const item = inventoryItems.find((row) => row.product_id === activeInventoryProduct?.id && !row.variant_id);
+      const form = $("[data-inventory-form]");
+      const submit = form.querySelector("[type='submit']");
+      const quantity = form.elements.namedItem("quantity_on_hand");
+      const reason = form.elements.namedItem("reason");
+      if (item) {
+        quantity.value = "";
+        quantity.placeholder = "Enter adjustment (+/-)";
+        quantity.min = "";
+        quantity.step = "1";
+        reason.value = "Stock adjustment";
+        submit.textContent = "Adjust stock";
+        setMessage("[data-inventory-message]", `Current stock: ${item.quantity_on_hand} on hand · ${item.quantity_reserved} reserved · ${item.quantity_available} available.`);
+      } else {
+        quantity.value = "";
+        quantity.placeholder = "Initial quantity";
+        quantity.min = "0";
+        reason.value = "Initial stock";
+        submit.textContent = "Set initial stock";
+        setMessage("[data-inventory-message]", "No stock record exists for this product yet.");
+      }
+    } catch (error) {
+      setMessage("[data-inventory-message]", error.message || "Inventory could not be loaded.");
+    }
+  };
+
   const loadProducts = async () => {
     products = await listBusinessProducts(businessId);
     renderProducts();
@@ -404,7 +434,7 @@ if (root) {
       $("[data-toggle-product-form]").hidden = access.permissions?.["product.create"] !== true;
       renderProducts();
       fillProductPickers();
-      await Promise.all([loadCategories(), loadAttributes(), loadPromotions()]);
+      await Promise.all([loadCategories(), loadAttributes(), loadPromotions(), loadInventory()]);
       const initialSection = window.location.hash.slice(1);
       const allowedSections = ["products", "categories", "variants", "attributes", "media", "inventory", "promotions"];
       activateSection(allowedSections.includes(initialSection) ? initialSection : "products");
@@ -556,13 +586,33 @@ if (root) {
       return;
     }
     try {
-      await apiPost(endpoint("inventory/initialize/"), {
-        product_id: activeInventoryProduct.id,
-        quantity_on_hand: data.get("quantity_on_hand"),
-        reason: data.get("reason"),
-      });
+      const existing = inventoryItems.find((row) => row.product_id === activeInventoryProduct.id && !row.variant_id);
+      if (existing) {
+        const delta = Number(data.get("quantity_on_hand"));
+        if (!Number.isInteger(delta) || delta === 0) {
+          setMessage("[data-inventory-message]", "Enter a non-zero whole-number adjustment. Use a negative value to remove stock.");
+          return;
+        }
+        await apiPost(endpoint("inventory/adjust/"), {
+          inventory_item_id: existing.id,
+          quantity_delta: delta,
+          reason: data.get("reason"),
+        });
+      } else {
+        const quantity = Number(data.get("quantity_on_hand"));
+        if (!Number.isInteger(quantity) || quantity < 0) {
+          setMessage("[data-inventory-message]", "Enter a valid non-negative whole-number opening quantity.");
+          return;
+        }
+        await apiPost(endpoint("inventory/initialize/"), {
+          product_id: activeInventoryProduct.id,
+          quantity_on_hand: quantity,
+          reason: data.get("reason"),
+        });
+      }
       resetForm(formElement);
-      setMessage("[data-inventory-message]", "Initial stock saved.");
+      await loadInventory();
+      setMessage("[data-inventory-message]", "Inventory saved successfully.");
     } catch (error) {
       setMessage("[data-inventory-message]", error.message || "Stock could not be saved. Existing stock must be adjusted, not re-initialised.");
     }
