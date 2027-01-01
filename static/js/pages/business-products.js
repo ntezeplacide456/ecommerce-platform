@@ -179,10 +179,11 @@ if (root) {
         activateSection("media");
         loadMedia();
       });
-      addAction("Stock", () => {
+      addAction("Stock", async () => {
         activeInventoryProduct = product;
         $("[data-inventory-product-picker]").value = product.id;
         activateSection("inventory");
+        await loadInventory();
       });
       if (product.product_type === "VARIABLE") {
         addAction("Variants", () => {
