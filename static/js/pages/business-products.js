@@ -38,6 +38,7 @@ if (root) {
   let editingId = null;
   let activeVariantProduct = null;
   let editingVariantId = null;
+  let editingPromotionId = null;
   let activeMediaProduct = null;
   let activeInventoryProduct = null;
   let inventoryItems = [];
@@ -450,10 +451,31 @@ if (root) {
       if (!items.length) target.append(node("p", "No promotions have been created yet.", "portal-notice"));
       for (const promotion of items) {
         const row = node("div", undefined, "portal-product-row");
-        row.append(
-          node("strong", promotion.name),
-          node("small", `${promotion.discount_type} ${promotion.discount_value} · ${promotion.status}`),
-        );
+        const details = node("div", undefined, "portal-product-row__details");
+        details.append(node("strong", promotion.name), node("small", `${promotion.discount_type} ${promotion.discount_value} · ${promotion.status}`));
+        const edit = node("button", "Edit", "portal-button portal-button--quiet");
+        edit.type = "button";
+        edit.addEventListener("click", () => {
+          editingPromotionId = promotion.id;
+          const form = $("[data-promotion-form]");
+          for (const field of ["name", "promotion_type", "discount_type", "discount_value", "starts_at", "ends_at"]) {
+            const value = promotion[field];
+            form.elements.namedItem(field).value = ["starts_at", "ends_at"].includes(field) && value ? new Date(value).toISOString().slice(0, 16) : value ?? "";
+          }
+          form.querySelector("[type=submit]").textContent = "Save promotion";
+          form.scrollIntoView({ behavior: "smooth", block: "center" });
+        });
+        const toggle = node("button", promotion.status === "ACTIVE" ? "Pause" : "Activate", "portal-button portal-button--quiet");
+        toggle.type = "button";
+        toggle.disabled = ["CANCELLED", "EXPIRED"].includes(promotion.status);
+        toggle.addEventListener("click", async () => {
+          try {
+            const action = promotion.status === "ACTIVE" ? "pause" : "activate";
+            await apiPost(endpoint(`promotions/${promotion.id}/${action}/`), {});
+            await loadPromotions();
+          } catch (error) { setMessage("[data-promotion-message]", error.message || "Promotion status could not be changed."); }
+        });
+        row.append(details, edit, toggle);
         target.append(row);
       }
     } catch (error) {
