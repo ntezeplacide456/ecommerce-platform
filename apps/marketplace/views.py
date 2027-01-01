@@ -92,6 +92,6 @@ def sitemap_xml(request):
 
 def robots_txt(request):
     return HttpResponse(
-        f"User-agent: *\\nAllow: /\\nSitemap: {request.build_absolute_uri('/sitemap.xml')}\\n",
+        f"User-agent: *\nAllow: /\nSitemap: {request.build_absolute_uri('/sitemap.xml')}\n",
         content_type="text/plain; charset=utf-8",
     )
