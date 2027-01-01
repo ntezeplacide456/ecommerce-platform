@@ -168,7 +168,17 @@ if (root) {
       target.append(empty);
       return;
     }
-    for (const product of products) {
+    const query = ($("[data-product-search]")?.value || "").trim().toLocaleLowerCase();
+    const status = $("[data-product-status-filter]")?.value || "ALL";
+    const visibleProducts = products.filter((product) => {
+      const matchesQuery = !query || [product.name, product.sku, product.brand].some((value) => String(value || "").toLocaleLowerCase().includes(query));
+      return matchesQuery && (status === "ALL" || product.publication_status === status);
+    });
+    if (!visibleProducts.length) {
+      target.append(node("p", "No products match these filters. Try another search or publication status.", "portal-notice"));
+      return;
+    }
+    for (const product of visibleProducts) {
       const card = node("article", undefined, "portal-product-row");
       const thumb = node("div", undefined, "portal-product-row__mark");
       if (product.primary_image) {
@@ -182,7 +192,8 @@ if (root) {
       const details = node("div", undefined, "portal-product-row__details");
       details.append(
         node("strong", product.name),
-        node("small", `${product.sku || "SKU pending"} · ${product.product_type || "SIMPLE"} · ${product.publication_status}`),
+        node("small", `${product.sku || "SKU pending"} · ${product.product_type || "SIMPLE"}`),
+        node("span", product.publication_status === "PUBLISHED" ? "Available" : product.publication_status === "DRAFT" ? "Draft" : product.publication_status === "ARCHIVED" ? "Archived" : "Unavailable", `portal-status-pill portal-status-pill--${String(product.publication_status || "draft").toLowerCase()}`),
       );
       const actions = node("div", undefined, "portal-product-row__actions");
       const addAction = (label, callback, style = "portal-button portal-button--quiet") => {
@@ -522,6 +533,9 @@ if (root) {
       }
     }
   };
+
+  $("[data-product-search]").addEventListener("input", renderProducts);
+  $("[data-product-status-filter]").addEventListener("change", renderProducts);
 
   $("[data-toggle-product-form]").addEventListener("click", openProductForm);
   $("[data-cancel-product]").addEventListener("click", closeProductForm);
