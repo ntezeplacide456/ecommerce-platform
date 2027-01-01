@@ -537,7 +537,7 @@ if (root) {
         if (!inventoryItems.length) inventoryList.append(node("p", "No inventory records yet. Select a product and set its opening stock.", "portal-notice"));
         for (const stock of inventoryItems) {
           const row = node("div", undefined, "portal-product-row");
-          row.append(node("strong", stock.product_name || "Product"), node("small", stock.quantity_on_hand + " on hand · " + stock.quantity_reserved + " reserved · " + stock.quantity_available + " available"));
+          row.append(node("strong", (stock.product_name || "Product") + (stock.variant_name ? " · " + stock.variant_name : "")), node("small", stock.quantity_on_hand + " on hand · " + stock.quantity_reserved + " reserved · " + stock.quantity_available + " available"));
           inventoryList.append(row);
         }
       }
