@@ -41,6 +41,7 @@ if (root) {
   let editingPromotionId = null;
   let activeMediaProduct = null;
   let activeInventoryProduct = null;
+  let activeInventoryVariantId = null;
   let inventoryItems = [];
 
   const activateSection = (name) => {
@@ -505,7 +506,7 @@ if (root) {
   const loadInventory = async () => {
     try {
       inventoryItems = await apiGet(endpoint("inventory/"));
-      const item = inventoryItems.find((row) => row.product_id === activeInventoryProduct?.id && !row.variant_id);
+      const item = inventoryItems.find((row) => row.product_id === activeInventoryProduct?.id && (row.variant_id || null) === activeInventoryVariantId);
       const inventoryList = $("[data-inventory-list]");
       if (inventoryList) {
         inventoryList.replaceChildren();
