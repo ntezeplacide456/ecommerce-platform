@@ -36,6 +36,7 @@ def create_product(*, business, user, data, category_ids=None, request=None):
         raise PermissionDenied("Not authorized to create products.")
 
     payload = dict(data)
+    payload.pop("category_ids", None)
     attribute_ids = payload.pop("attribute_ids", [])
     promotion_ids = payload.pop("promotion_ids", [])
     payload["currency"] = (payload.get("currency") or "RWF").upper()
