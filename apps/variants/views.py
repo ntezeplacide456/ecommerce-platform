@@ -83,6 +83,7 @@ class VariantListCreateView(APIView):
 class VariantDetailView(APIView):
     permission_classes = [IsAuthenticated]
 
+    @transaction.atomic
     def patch(self, request, business_id, product_id, variant_id):
         business = get_object_or_404(Business, pk=business_id)
         product = get_object_or_404(Product, pk=product_id, business=business)
@@ -91,10 +92,39 @@ class VariantDetailView(APIView):
             raise PermissionDenied("Not authorized to update variants.")
         serializer = VariantSerializer(variant, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
-        serializer.validated_data.pop("attribute_value_ids", None)
+        attribute_ids = serializer.validated_data.pop("attribute_value_ids", None)
         for field, value in serializer.validated_data.items():
             setattr(variant, field, value)
         variant.save()
+        if attribute_ids is not None:
+            values = list(
+                AttributeValue.objects.filter(
+                    id__in=attribute_ids, attribute__business=business
+                ).select_related("attribute")
+            )
+            if len(values) != len(set(attribute_ids)):
+                raise ValidationError(
+                    {"attribute_value_ids": "Attribute values must belong to this business."}
+                )
+            if len({value.attribute_id for value in values}) != len(values):
+                raise ValidationError(
+                    {"attribute_value_ids": "Select only one value for each attribute."}
+                )
+            signature = tuple(sorted(str(value.id) for value in values))
+            for existing in ProductVariant.objects.filter(product=product).exclude(
+                pk=variant.pk
+            ).prefetch_related("attribute_values"):
+                existing_signature = tuple(
+                    sorted(str(link.attribute_value_id) for link in existing.attribute_values.all())
+                )
+                if existing_signature == signature:
+                    raise ValidationError(
+                        {"attribute_value_ids": "This attribute combination already exists."}
+                    )
+            VariantAttributeValue.objects.filter(variant=variant).delete()
+            VariantAttributeValue.objects.bulk_create(
+                [VariantAttributeValue(variant=variant, attribute_value=value) for value in values]
+            )
         create_audit_log(
             actor=request.user, business=business, action="variant.updated",
             target=variant, new={"name": variant.name, "sku": variant.sku}, request=request,

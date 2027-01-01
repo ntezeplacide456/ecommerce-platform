@@ -1,6 +1,6 @@
 from django.shortcuts import get_object_or_404
 from django.utils.text import slugify
-from rest_framework.exceptions import PermissionDenied
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -45,6 +45,21 @@ class AttributeListCreateView(APIView):
 class AttributeDetailView(APIView):
     permission_classes = [IsAuthenticated]
 
+
+    def delete(self, request, business_id, attribute_id):
+        business = get_object_or_404(Business, pk=business_id)
+        attribute = get_object_or_404(Attribute, pk=attribute_id, business=business)
+        if not has_business_permission(request.user, business, "attribute.update"):
+            raise PermissionDenied("Not authorized to delete attributes.")
+        if (
+            attribute.product_links.exists()
+            or attribute.values.filter(variant_links__isnull=False).exists()
+        ):
+            raise ValidationError(
+                {"detail": "This attribute is assigned to products or variants. Remove those assignments first."}
+            )
+        attribute.delete()
+        return Response(status=204)
     def patch(self, request, business_id, attribute_id):
         business = get_object_or_404(Business, pk=business_id)
         attribute = get_object_or_404(Attribute, pk=attribute_id, business=business)
@@ -77,3 +92,31 @@ class AttributeValueListCreateView(APIView):
         serializer.is_valid(raise_exception=True)
         value = serializer.save(attribute=attribute)
         return Response(AttributeValueSerializer(value).data, status=201)
+
+
+class AttributeValueDetailView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def patch(self, request, business_id, attribute_id, value_id):
+        business = get_object_or_404(Business, pk=business_id)
+        attribute = get_object_or_404(Attribute, pk=attribute_id, business=business)
+        value = get_object_or_404(AttributeValue, pk=value_id, attribute=attribute)
+        if not has_business_permission(request.user, business, "attribute.update"):
+            raise PermissionDenied("Not authorized to update attribute values.")
+        serializer = AttributeValueSerializer(value, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(AttributeValueSerializer(value).data)
+
+    def delete(self, request, business_id, attribute_id, value_id):
+        business = get_object_or_404(Business, pk=business_id)
+        attribute = get_object_or_404(Attribute, pk=attribute_id, business=business)
+        value = get_object_or_404(AttributeValue, pk=value_id, attribute=attribute)
+        if not has_business_permission(request.user, business, "attribute.update"):
+            raise PermissionDenied("Not authorized to delete attribute values.")
+        if value.variant_links.exists():
+            raise ValidationError(
+                {"detail": "This value is used by a variant. Update the variant first."}
+            )
+        value.delete()
+        return Response(status=204)

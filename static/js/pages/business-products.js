@@ -1,4 +1,4 @@
-import { apiGet, apiPost, apiDelete } from "../api/client.js";
+import { apiGet, apiPost, apiPatch, apiDelete } from "../api/client.js";
 import {
   createProduct, listBusinessProducts, getBusinessProduct, updateProduct,
 } from "../api/products.api.js";
@@ -37,8 +37,11 @@ if (root) {
   let promotions = [];
   let editingId = null;
   let activeVariantProduct = null;
+  let editingVariantId = null;
+  let editingPromotionId = null;
   let activeMediaProduct = null;
   let activeInventoryProduct = null;
+  let activeInventoryVariantId = null;
   let inventoryItems = [];
 
   const activateSection = (name) => {
@@ -73,17 +76,34 @@ if (root) {
   const renderCategoryTree = (tree) => {
     const target = $("[data-category-tree]");
     const picker = $("[data-product-categories]");
+    const options = $("[data-category-options]");
     if (target) target.replaceChildren();
     if (picker) picker.replaceChildren();
+    if (options) options.replaceChildren();
     const rows = flatten(tree);
-    if (!rows.length && target) {
-      target.append(node("p", "No platform categories are available yet. Contact Platform Admin.", "portal-notice"));
-    }
+    if (!rows.length && target) target.append(node("p", "No platform categories are available yet. Contact Platform Admin.", "portal-notice"));
     for (const item of rows) {
-      const label = `${"— ".repeat(item.depth)}${item.name}`;
+      const label = "— ".repeat(item.depth) + item.name;
       if (target) target.append(node("div", label, "portal-category-item"));
       if (picker) picker.add(new Option(label, item.id));
+      if (options) {
+        const wrapper = node("label", undefined, "portal-category-option");
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.value = item.id;
+        checkbox.addEventListener("change", () => {
+          const option = [...picker.options].find((entry) => entry.value === item.id);
+          if (option) option.selected = checkbox.checked;
+        });
+        wrapper.append(checkbox, node("span", label));
+        options.append(wrapper);
+      }
     }
+  };
+
+  const syncCategoryOptions = () => {
+    const selected = new Set([...$("[data-product-categories]").selectedOptions].map((option) => option.value));
+    for (const checkbox of $("[data-category-options]").querySelectorAll("input[type=checkbox]")) checkbox.checked = selected.has(checkbox.value);
   };
 
   const loadCategories = async () => {
@@ -98,6 +118,7 @@ if (root) {
       for (const option of $("[data-product-categories]").options) {
         option.hidden = Boolean(term) && !option.textContent.toLocaleLowerCase().includes(term);
       }
+      for (const item of $("[data-category-options]").children) item.hidden = Boolean(term) && !item.textContent.toLocaleLowerCase().includes(term);
     });
   }
 
@@ -149,7 +170,17 @@ if (root) {
       target.append(empty);
       return;
     }
-    for (const product of products) {
+    const query = ($("[data-product-search]")?.value || "").trim().toLocaleLowerCase();
+    const status = $("[data-product-status-filter]")?.value || "ALL";
+    const visibleProducts = products.filter((product) => {
+      const matchesQuery = !query || [product.name, product.sku, product.brand].some((value) => String(value || "").toLocaleLowerCase().includes(query));
+      return matchesQuery && (status === "ALL" || product.publication_status === status);
+    });
+    if (!visibleProducts.length) {
+      target.append(node("p", "No products match these filters. Try another search or publication status.", "portal-notice"));
+      return;
+    }
+    for (const product of visibleProducts) {
       const card = node("article", undefined, "portal-product-row");
       const thumb = node("div", undefined, "portal-product-row__mark");
       if (product.primary_image) {
@@ -163,7 +194,8 @@ if (root) {
       const details = node("div", undefined, "portal-product-row__details");
       details.append(
         node("strong", product.name),
-        node("small", `${product.sku || "SKU pending"} · ${product.product_type || "SIMPLE"} · ${product.publication_status}`),
+        node("small", `${product.sku || "SKU pending"} · ${product.product_type || "SIMPLE"}`),
+        node("span", product.publication_status === "PUBLISHED" ? "Available" : product.publication_status === "DRAFT" ? "Draft" : product.publication_status === "ARCHIVED" ? "Archived" : "Unavailable", `portal-status-pill portal-status-pill--${String(product.publication_status || "draft").toLowerCase()}`),
       );
       const actions = node("div", undefined, "portal-product-row__actions");
       const addAction = (label, callback, style = "portal-button portal-button--quiet") => {
@@ -183,6 +215,7 @@ if (root) {
         activeInventoryProduct = product;
         $("[data-inventory-product-picker]").value = product.id;
         activateSection("inventory");
+        await loadInventoryVariantOptions();
         await loadInventory();
       });
       if (product.product_type === "VARIABLE") {
@@ -247,9 +280,8 @@ if (root) {
         option.selected = selectedAttributes.has(option.value);
       }
       const selected = new Set(item.category_ids || []);
-      for (const option of $("[data-product-categories]").options) {
-        option.selected = selected.has(option.value);
-      }
+      for (const option of $("[data-product-categories]").options) option.selected = selected.has(option.value);
+      syncCategoryOptions();
       $("[data-product-form-panel]").hidden = false;
       $("[data-product-form-title]").textContent = "Edit product";
       $("[data-save-product]").textContent = "Save changes";
@@ -279,8 +311,48 @@ if (root) {
         for (const value of values) {
           valueSelect.add(new Option(`${attribute.name}: ${value.display_label || value.value}`, value.id));
         }
-        const row = node("div", undefined, "portal-product-row");
-        row.append(node("strong", attribute.name), node("small", `${attribute.data_type} · ${values.length} value(s)`));
+        const row = node("article", undefined, "portal-attribute-card");
+        const heading = node("div", undefined, "portal-attribute-card__heading");
+        heading.append(node("strong", attribute.name), node("small", `${attribute.data_type} · ${values.length} value(s)`));
+        const editAttribute = node("button", "Rename", "portal-button portal-button--quiet");
+        editAttribute.type = "button";
+        editAttribute.addEventListener("click", async () => {
+          const name = window.prompt("Attribute name", attribute.name);
+          if (!name || !name.trim() || name.trim() === attribute.name) return;
+          try { await apiPatch(endpoint(`attributes/${attribute.id}/`), { name: name.trim() }); await loadAttributes(); }
+          catch (error) { setMessage("[data-attribute-message]", error.message || "Attribute could not be updated."); }
+        });
+        const removeAttribute = node("button", "Delete", "portal-text-link");
+        removeAttribute.type = "button";
+        removeAttribute.addEventListener("click", async () => {
+          if (!window.confirm("Delete the " + attribute.name + " attribute?")) return;
+          try { await apiDelete(endpoint("attributes/" + attribute.id + "/")); await loadAttributes(); }
+          catch (error) { setMessage("[data-attribute-message]", error.message || "Attribute could not be deleted. It may still be assigned to products or variants."); }
+        });
+        heading.append(editAttribute, removeAttribute);
+        const valueList = node("div", undefined, "portal-attribute-values");
+        for (const value of values) {
+          const chip = node("div", undefined, "portal-attribute-value");
+          chip.append(node("span", value.display_label || value.value));
+          const editValue = node("button", "Edit", "portal-text-link");
+          editValue.type = "button";
+          editValue.addEventListener("click", async () => {
+            const updated = window.prompt("Attribute value", value.value);
+            if (!updated || !updated.trim() || updated.trim() === value.value) return;
+            try { await apiPatch(endpoint(`attributes/${attribute.id}/values/${value.id}/`), { value: updated.trim(), display_label: updated.trim() }); await loadAttributes(); }
+            catch (error) { setMessage("[data-attribute-value-message]", error.message || "Value could not be updated."); }
+          });
+          const deleteValue = node("button", "Remove", "portal-text-link");
+          deleteValue.type = "button";
+          deleteValue.addEventListener("click", async () => {
+            if (!window.confirm(`Remove “${value.display_label || value.value}”?`)) return;
+            try { await apiDelete(endpoint(`attributes/${attribute.id}/values/${value.id}/`)); await loadAttributes(); }
+            catch (error) { setMessage("[data-attribute-value-message]", error.message || "Value could not be removed."); }
+          });
+          chip.append(editValue, deleteValue);
+          valueList.append(chip);
+        }
+        row.append(heading, valueList);
         list.append(row);
       }
     } catch (error) {
@@ -316,7 +388,18 @@ if (root) {
             setMessage("[data-variant-message]", error.message || "Variant could not be removed.");
           }
         });
-        row.append(info, remove);
+        const edit = node("button", "Edit", "portal-button portal-button--quiet");
+        edit.type = "button";
+        edit.addEventListener("click", () => {
+          editingVariantId = variant.id;
+          const form = $("[data-variant-form]");
+          for (const field of ["name", "barcode", "price_adjustment", "explicit_price"]) form.elements.namedItem(field).value = variant[field] ?? "";
+          const selected = new Set(variant.selected_attribute_value_ids || []);
+          for (const option of $("[data-variant-attributes]").options) option.selected = selected.has(option.value);
+          $("[data-save-variant]").textContent = "Save variant";
+          form.scrollIntoView({ behavior: "smooth", block: "center" });
+        });
+        row.append(info, edit, remove);
         target.append(row);
       }
     } catch (error) {
@@ -377,10 +460,31 @@ if (root) {
       if (!items.length) target.append(node("p", "No promotions have been created yet.", "portal-notice"));
       for (const promotion of items) {
         const row = node("div", undefined, "portal-product-row");
-        row.append(
-          node("strong", promotion.name),
-          node("small", `${promotion.discount_type} ${promotion.discount_value} · ${promotion.status}`),
-        );
+        const details = node("div", undefined, "portal-product-row__details");
+        details.append(node("strong", promotion.name), node("small", `${promotion.discount_type} ${promotion.discount_value} · ${promotion.status}`));
+        const edit = node("button", "Edit", "portal-button portal-button--quiet");
+        edit.type = "button";
+        edit.addEventListener("click", () => {
+          editingPromotionId = promotion.id;
+          const form = $("[data-promotion-form]");
+          for (const field of ["name", "promotion_type", "discount_type", "discount_value", "starts_at", "ends_at"]) {
+            const value = promotion[field];
+            form.elements.namedItem(field).value = ["starts_at", "ends_at"].includes(field) && value ? new Date(value).toISOString().slice(0, 16) : value ?? "";
+          }
+          form.querySelector("[type=submit]").textContent = "Save promotion";
+          form.scrollIntoView({ behavior: "smooth", block: "center" });
+        });
+        const toggle = node("button", promotion.status === "ACTIVE" ? "Pause" : "Activate", "portal-button portal-button--quiet");
+        toggle.type = "button";
+        toggle.disabled = ["CANCELLED", "EXPIRED"].includes(promotion.status);
+        toggle.addEventListener("click", async () => {
+          try {
+            const action = promotion.status === "ACTIVE" ? "pause" : "activate";
+            await apiPost(endpoint(`promotions/${promotion.id}/${action}/`), {});
+            await loadPromotions();
+          } catch (error) { setMessage("[data-promotion-message]", error.message || "Promotion status could not be changed."); }
+        });
+        row.append(details, edit, toggle);
         target.append(row);
       }
     } catch (error) {
@@ -407,17 +511,34 @@ if (root) {
     }
   };
 
+  const loadInventoryVariantOptions = async () => {
+    const picker = $("[data-inventory-variant-picker]");
+    picker.replaceChildren(new Option("Main product stock", ""));
+    activeInventoryVariantId = null;
+    if (!activeInventoryProduct || activeInventoryProduct.product_type !== "VARIABLE") {
+      picker.disabled = true;
+      return;
+    }
+    try {
+      const variants = await apiGet(endpoint("products/" + activeInventoryProduct.id + "/variants/"));
+      picker.disabled = false;
+      for (const variant of variants) picker.add(new Option(variant.name || variant.sku, variant.id));
+    } catch (error) {
+      picker.disabled = true;
+      setMessage("[data-inventory-message]", error.message || "Variants could not be loaded.");
+    }
+  };
   const loadInventory = async () => {
     try {
       inventoryItems = await apiGet(endpoint("inventory/"));
-      const item = inventoryItems.find((row) => row.product_id === activeInventoryProduct?.id && !row.variant_id);
+      const item = inventoryItems.find((row) => row.product_id === activeInventoryProduct?.id && (row.variant_id || null) === activeInventoryVariantId);
       const inventoryList = $("[data-inventory-list]");
       if (inventoryList) {
         inventoryList.replaceChildren();
         if (!inventoryItems.length) inventoryList.append(node("p", "No inventory records yet. Select a product and set its opening stock.", "portal-notice"));
         for (const stock of inventoryItems) {
           const row = node("div", undefined, "portal-product-row");
-          row.append(node("strong", stock.product_name || "Product"), node("small", stock.quantity_on_hand + " on hand · " + stock.quantity_reserved + " reserved · " + stock.quantity_available + " available"));
+          row.append(node("strong", (stock.product_name || "Product") + (stock.variant_name ? " · " + stock.variant_name : "")), node("small", stock.quantity_on_hand + " on hand · " + stock.quantity_reserved + " reserved · " + stock.quantity_available + " available"));
           inventoryList.append(row);
         }
       }
@@ -478,6 +599,7 @@ if (root) {
       $("[data-toggle-product-form]").hidden = access.permissions?.["product.create"] !== true;
       renderProducts();
       fillProductPickers();
+      await loadInventoryVariantOptions();
       await Promise.all([loadCategories(), loadAttributes(), loadPromotions(), loadInventory()]);
       const initialSection = window.location.hash.slice(1);
       const allowedSections = ["products", "categories", "variants", "attributes", "media", "inventory", "promotions"];
@@ -493,6 +615,9 @@ if (root) {
       }
     }
   };
+
+  $("[data-product-search]").addEventListener("input", renderProducts);
+  $("[data-product-status-filter]").addEventListener("change", renderProducts);
 
   $("[data-toggle-product-form]").addEventListener("click", openProductForm);
   $("[data-cancel-product]").addEventListener("click", closeProductForm);
@@ -548,16 +673,23 @@ if (root) {
       return;
     }
     try {
-      await apiPost(endpoint(`products/${activeVariantProduct.id}/variants/`), {
-        name: String(data.get("name") || "").trim(),
+      const payload = {
         name: String(data.get("name") || "").trim(),
         barcode: data.get("barcode") || "",
         price_adjustment: data.get("price_adjustment") || "0",
         explicit_price: data.get("explicit_price") || null,
         attribute_value_ids: [...$("[data-variant-attributes]").selectedOptions].map((option) => option.value),
-      });
+      };
+      if (editingVariantId) {
+        await apiPatch(endpoint("products/" + activeVariantProduct.id + "/variants/" + editingVariantId + "/"), payload);
+        editingVariantId = null;
+        $("[data-save-variant]").textContent = "Add variant";
+        setMessage("[data-variant-message]", "Variant updated successfully.");
+      } else {
+        await apiPost(endpoint("products/" + activeVariantProduct.id + "/variants/"), payload);
+        setMessage("[data-variant-message]", "Variant created. Its SKU was generated automatically.");
+      }
       resetForm(formElement);
-      setMessage("[data-variant-message]", "Variant created. Its SKU was generated automatically.");
       await loadVariants();
     } catch (error) {
       setMessage("[data-variant-message]", error.message || "Variant could not be created.");
@@ -617,6 +749,28 @@ if (root) {
     await loadMedia();
   });
 
+  let imagePreviewUrl = null;
+  $("[name=file]").addEventListener("change", (event) => {
+    const preview = $("[data-image-preview]");
+    const file = event.target.files?.[0];
+    if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl);
+    imagePreviewUrl = null;
+    preview.replaceChildren();
+    preview.hidden = !file;
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setMessage("[data-media-message]", "Choose a supported image file.");
+      event.target.value = "";
+      preview.hidden = true;
+      return;
+    }
+    imagePreviewUrl = URL.createObjectURL(file);
+    const image = document.createElement("img");
+    image.src = imagePreviewUrl;
+    image.alt = "Selected product image preview";
+    preview.append(image, node("span", file.name));
+    setMessage("[data-media-message]", "Image ready to upload.");
+  });
   $("[data-media-form]").addEventListener("submit", async (event) => {
     event.preventDefault();
     const formElement = event.currentTarget;
@@ -637,6 +791,12 @@ if (root) {
 
   $("[data-inventory-product-picker]").addEventListener("change", async (event) => {
     activeInventoryProduct = products.find((product) => product.id === event.target.value) || null;
+    await loadInventoryVariantOptions();
+    await loadInventory();
+  });
+
+  $("[data-inventory-variant-picker]").addEventListener("change", async (event) => {
+    activeInventoryVariantId = event.target.value || null;
     await loadInventory();
   });
 
@@ -669,6 +829,7 @@ if (root) {
         }
         await apiPost(endpoint("inventory/initialize/"), {
           product_id: activeInventoryProduct.id,
+          variant_id: activeInventoryVariantId,
           quantity_on_hand: quantity,
           reason: data.get("reason"),
         });
@@ -692,14 +853,23 @@ if (root) {
       return;
     }
     try {
-      await apiPost(endpoint("promotions/"), {
+      const payload = {
         name: data.get("name"),
         promotion_type: data.get("promotion_type"),
         discount_type: data.get("discount_type"),
         discount_value: data.get("discount_value"),
         starts_at: startsAt.toISOString(),
         ends_at: endsAt.toISOString(),
-      });
+      };
+      if (editingPromotionId) {
+        await apiPatch(endpoint("promotions/" + editingPromotionId + "/"), payload);
+        editingPromotionId = null;
+        formElement.querySelector("[type=submit]").textContent = "Create promotion";
+        setMessage("[data-promotion-message]", "Promotion updated successfully.");
+      } else {
+        await apiPost(endpoint("promotions/"), payload);
+        setMessage("[data-promotion-message]", "Promotion created as a draft.");
+      }
       resetForm(formElement);
       setMessage("[data-promotion-message]", "Promotion created as a draft.");
       await loadPromotions();
