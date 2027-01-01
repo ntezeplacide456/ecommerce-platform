@@ -9,6 +9,7 @@ class ProductVariant(models.Model):
     product = models.ForeignKey(
         "products.Product", on_delete=models.CASCADE, related_name="variants"
     )
+    name = models.CharField(max_length=200, blank=True)
     sku = models.CharField(max_length=100)
     barcode = models.CharField(max_length=100, blank=True)
     price_adjustment = models.DecimalField(max_digits=14, decimal_places=2, default=0)

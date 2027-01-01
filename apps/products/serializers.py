@@ -6,6 +6,7 @@ from .models import Product
 
 
 class ProductSerializer(serializers.ModelSerializer):
+    slug = serializers.SlugField(max_length=260, required=False, allow_blank=True)
     category_ids = serializers.SerializerMethodField()
     primary_image = serializers.SerializerMethodField()
     assigned_attribute_ids = serializers.SerializerMethodField()
@@ -44,7 +45,6 @@ class ProductSerializer(serializers.ModelSerializer):
         )
         read_only_fields = (
             "id",
-            "slug",
             "sku",
             "category_ids",
             "primary_image",
@@ -67,6 +67,12 @@ class ProductSerializer(serializers.ModelSerializer):
     def get_primary_image(self, obj):
         media = obj.media.filter(is_primary=True).first()
         return media.url if media else None
+
+    def validate_slug(self, value):
+        from django.utils.text import slugify
+
+        cleaned = slugify(value)
+        return cleaned[:260]
 
     def validate_name(self, value):
         cleaned = value.strip()

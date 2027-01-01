@@ -11,23 +11,7 @@
   <meta property="og:url" content="{{ canonical_url }}">
   {% if seo_image %}<meta property="og:image" content="{{ seo_image }}">{% endif %}
   <meta name="twitter:card" content="summary_large_image">
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    "name": "{{ product.name|escapejs }}",
-    "description": "{{ seo_description|escapejs }}",
-    "sku": "{{ product.sku|escapejs }}",
-    "brand": {"@type": "Brand", "name": "{{ product.brand|default:product.business.name|escapejs }}"},
-    "offers": {
-      "@type": "Offer",
-      "url": "{{ canonical_url|escapejs }}",
-      "priceCurrency": "{{ product.currency|escapejs }}",
-      "price": "{{ product.base_price }}"
-    }
-  }
-  </script>
-{% endblock %}
+  <script type="application/ld+json">{{ product_json_ld|safe }}</script>{% endblock %}
 
 {% block extra_css %}
   <link rel="stylesheet" href="{% static 'css/pages/product-detail.css' %}">

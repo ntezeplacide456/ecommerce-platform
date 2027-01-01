@@ -164,3 +164,39 @@ def test_cross_business_product_is_hidden():
     client.force_authenticate(owner_b)
     response = client.get(f"/api/v1/businesses/{business_a.id}/products/{product.id}/")
     assert response.status_code == 403
+
+
+@pytest.mark.django_db
+def test_product_seo_slug_can_be_created_and_updated():
+    call_command("seed_permissions")
+    user = User.objects.create_user(
+        email="seo-owner@example.com",
+        password="StrongPassword123!",
+        email_verified=True,
+    )
+    business = register_business(
+        user=user,
+        data={
+            "name": "SEO Shop",
+            "contact_email": "seo@example.com",
+            "country": "US",
+            "city": "Seattle",
+        },
+    )
+    client = APIClient()
+    client.force_authenticate(user)
+    endpoint = f"/api/v1/businesses/{business.id}/products/"
+    created = client.post(
+        endpoint,
+        {"name": "Timber Shoes", "slug": "timber-running-shoes", "base_price": "75.00"},
+        format="json",
+    )
+    assert created.status_code == 201
+    assert created.data["slug"] == "timber-running-shoes"
+    updated = client.patch(
+        f"{endpoint}{created.data['id']}/",
+        {"slug": "timber-trail-shoes"},
+        format="json",
+    )
+    assert updated.status_code == 200
+    assert updated.data["slug"] == "timber-trail-shoes"

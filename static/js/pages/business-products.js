@@ -196,7 +196,7 @@ if (root) {
       if (product.publication_status === "PUBLISHED" && access.permissions["product.unpublish"]) {
         addAction("Unpublish", () => publication(product, "unpublish"));
       } else if (product.publication_status !== "ARCHIVED" && access.permissions["product.publish"]) {
-        addAction("Publish", () => publication(product, "publish"), "portal-button portal-button--primary");
+        addAction("Make available", () => publication(product, "publish"), "portal-button portal-button--primary");
       }
       if (product.publication_status !== "ARCHIVED" && access.permissions["product.delete"]) {
         addAction("Archive", () => archive(product), "portal-text-link");
@@ -233,7 +233,7 @@ if (root) {
       editingId = item.id;
       const form = $("[data-product-form]");
       for (const key of [
-        "name", "base_price", "brand", "product_type", "visibility",
+        "name", "slug", "base_price", "brand", "product_type", "visibility",
         "short_description", "description", "seo_title", "seo_description",
       ]) {
         if (form.elements.namedItem(key)) form.elements.namedItem(key).value = item[key] ?? "";
@@ -302,7 +302,7 @@ if (root) {
         const row = node("div", undefined, "portal-product-row");
         const info = node("div", undefined, "portal-product-row__details");
         info.append(
-          node("strong", variant.sku),
+          node("strong", variant.name || variant.sku),
           node("small", `Price: ${variant.explicit_price ?? "Uses base price"} · Adjustment: ${variant.price_adjustment}`),
         );
         const remove = node("button", "Remove", "portal-text-link");
@@ -411,6 +411,16 @@ if (root) {
     try {
       inventoryItems = await apiGet(endpoint("inventory/"));
       const item = inventoryItems.find((row) => row.product_id === activeInventoryProduct?.id && !row.variant_id);
+      const inventoryList = $("[data-inventory-list]");
+      if (inventoryList) {
+        inventoryList.replaceChildren();
+        if (!inventoryItems.length) inventoryList.append(node("p", "No inventory records yet. Select a product and set its opening stock.", "portal-notice"));
+        for (const stock of inventoryItems) {
+          const row = node("div", undefined, "portal-product-row");
+          row.append(node("strong", stock.product_name || "Product"), node("small", stock.quantity_on_hand + " on hand · " + stock.quantity_reserved + " reserved · " + stock.quantity_available + " available"));
+          inventoryList.append(row);
+        }
+      }
       const form = $("[data-inventory-form]");
       const submit = form.querySelector("[type='submit']");
       const quantity = form.elements.namedItem("quantity_on_hand");
@@ -494,6 +504,7 @@ if (root) {
     const data = new FormData(formElement);
     const payload = {
       name: String(data.get("name") || "").trim(),
+      slug: String(data.get("slug") || "").trim(),
       base_price: String(data.get("base_price") || ""),
       currency: "RWF",
       brand: String(data.get("brand") || "").trim(),
@@ -538,6 +549,8 @@ if (root) {
     }
     try {
       await apiPost(endpoint(`products/${activeVariantProduct.id}/variants/`), {
+        name: String(data.get("name") || "").trim(),
+        name: String(data.get("name") || "").trim(),
         barcode: data.get("barcode") || "",
         price_adjustment: data.get("price_adjustment") || "0",
         explicit_price: data.get("explicit_price") || null,
@@ -551,6 +564,19 @@ if (root) {
     }
   });
 
+  $("[data-create-inline-attribute]").addEventListener("click", async () => {
+    const name = $("[name=inline_attribute_name]").value.trim();
+    const dataType = $("[name=inline_attribute_type]").value;
+    if (!name) { setMessage("[data-inline-attribute-message]", "Enter an attribute name."); return; }
+    try {
+      const created = await apiPost(endpoint("attributes/"), { name, data_type: dataType, is_variant_attribute: true });
+      await loadAttributes();
+      const option = [...$("[data-product-attributes]").options].find((item) => item.value === created.id);
+      if (option) option.selected = true;
+      $("[name=inline_attribute_name]").value = "";
+      setMessage("[data-inline-attribute-message]", created.name + " was saved and selected for this product.");
+    } catch (error) { setMessage("[data-inline-attribute-message]", error.message || "Attribute could not be created."); }
+  });
   $("[data-attribute-form]").addEventListener("submit", async (event) => {
     event.preventDefault();
     const formElement = event.currentTarget;
