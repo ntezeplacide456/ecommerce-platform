@@ -321,7 +321,14 @@ if (root) {
           try { await apiPatch(endpoint(`attributes/${attribute.id}/`), { name: name.trim() }); await loadAttributes(); }
           catch (error) { setMessage("[data-attribute-message]", error.message || "Attribute could not be updated."); }
         });
-        heading.append(editAttribute);
+        const removeAttribute = node("button", "Delete", "portal-text-link");
+        removeAttribute.type = "button";
+        removeAttribute.addEventListener("click", async () => {
+          if (!window.confirm("Delete the " + attribute.name + " attribute?")) return;
+          try { await apiDelete(endpoint("attributes/" + attribute.id + "/")); await loadAttributes(); }
+          catch (error) { setMessage("[data-attribute-message]", error.message || "Attribute could not be deleted. It may still be assigned to products or variants."); }
+        });
+        heading.append(editAttribute, removeAttribute);
         const valueList = node("div", undefined, "portal-attribute-values");
         for (const value of values) {
           const chip = node("div", undefined, "portal-attribute-value");
