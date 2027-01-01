@@ -1,4 +1,4 @@
-import { apiGet, apiPost, apiDelete } from "../api/client.js";
+import { apiGet, apiPost, apiPatch, apiDelete } from "../api/client.js";
 import {
   createProduct, listBusinessProducts, getBusinessProduct, updateProduct,
 } from "../api/products.api.js";
@@ -37,6 +37,7 @@ if (root) {
   let promotions = [];
   let editingId = null;
   let activeVariantProduct = null;
+  let editingVariantId = null;
   let activeMediaProduct = null;
   let activeInventoryProduct = null;
   let inventoryItems = [];
@@ -316,7 +317,18 @@ if (root) {
             setMessage("[data-variant-message]", error.message || "Variant could not be removed.");
           }
         });
-        row.append(info, remove);
+        const edit = node("button", "Edit", "portal-button portal-button--quiet");
+        edit.type = "button";
+        edit.addEventListener("click", () => {
+          editingVariantId = variant.id;
+          const form = $("[data-variant-form]");
+          for (const field of ["name", "barcode", "price_adjustment", "explicit_price"]) form.elements.namedItem(field).value = variant[field] ?? "";
+          const selected = new Set(variant.selected_attribute_value_ids || []);
+          for (const option of $("[data-variant-attributes]").options) option.selected = selected.has(option.value);
+          $("[data-save-variant]").textContent = "Save variant";
+          form.scrollIntoView({ behavior: "smooth", block: "center" });
+        });
+        row.append(info, edit, remove);
         target.append(row);
       }
     } catch (error) {
@@ -548,16 +560,23 @@ if (root) {
       return;
     }
     try {
-      await apiPost(endpoint(`products/${activeVariantProduct.id}/variants/`), {
-        name: String(data.get("name") || "").trim(),
+      const payload = {
         name: String(data.get("name") || "").trim(),
         barcode: data.get("barcode") || "",
         price_adjustment: data.get("price_adjustment") || "0",
         explicit_price: data.get("explicit_price") || null,
         attribute_value_ids: [...$("[data-variant-attributes]").selectedOptions].map((option) => option.value),
-      });
+      };
+      if (editingVariantId) {
+        await apiPatch(endpoint("products/" + activeVariantProduct.id + "/variants/" + editingVariantId + "/"), payload);
+        editingVariantId = null;
+        $("[data-save-variant]").textContent = "Add variant";
+        setMessage("[data-variant-message]", "Variant updated successfully.");
+      } else {
+        await apiPost(endpoint("products/" + activeVariantProduct.id + "/variants/"), payload);
+        setMessage("[data-variant-message]", "Variant created. Its SKU was generated automatically.");
+      }
       resetForm(formElement);
-      setMessage("[data-variant-message]", "Variant created. Its SKU was generated automatically.");
       await loadVariants();
     } catch (error) {
       setMessage("[data-variant-message]", error.message || "Variant could not be created.");
