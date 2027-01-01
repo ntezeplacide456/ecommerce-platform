@@ -45,6 +45,17 @@ class AttributeListCreateView(APIView):
 class AttributeDetailView(APIView):
     permission_classes = [IsAuthenticated]
 
+
+    def delete(self, request, business_id, attribute_id):
+        business = get_object_or_404(Business, pk=business_id)
+        attribute = get_object_or_404(Attribute, pk=attribute_id, business=business)
+        if not has_business_permission(request.user, business, "attribute.update"):
+            raise PermissionDenied("Not authorized to delete attributes.")
+        if attribute.product_links.exists() or attribute.values.filter(variant_links__isnull=False).exists():
+            from rest_framework.exceptions import ValidationError
+            raise ValidationError({"detail": "This attribute is assigned to products or variants. Remove those assignments first."})
+        attribute.delete()
+        return Response(status=204)
     def patch(self, request, business_id, attribute_id):
         business = get_object_or_404(Business, pk=business_id)
         attribute = get_object_or_404(Attribute, pk=attribute_id, business=business)
