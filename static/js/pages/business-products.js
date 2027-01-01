@@ -722,6 +722,28 @@ if (root) {
     await loadMedia();
   });
 
+  let imagePreviewUrl = null;
+  $("[name=file]").addEventListener("change", (event) => {
+    const preview = $("[data-image-preview]");
+    const file = event.target.files?.[0];
+    if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl);
+    imagePreviewUrl = null;
+    preview.replaceChildren();
+    preview.hidden = !file;
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setMessage("[data-media-message]", "Choose a supported image file.");
+      event.target.value = "";
+      preview.hidden = true;
+      return;
+    }
+    imagePreviewUrl = URL.createObjectURL(file);
+    const image = document.createElement("img");
+    image.src = imagePreviewUrl;
+    image.alt = "Selected product image preview";
+    preview.append(image, node("span", file.name));
+    setMessage("[data-media-message]", "Image ready to upload.");
+  });
   $("[data-media-form]").addEventListener("submit", async (event) => {
     event.preventDefault();
     const formElement = event.currentTarget;
