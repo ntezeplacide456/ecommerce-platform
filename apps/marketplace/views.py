@@ -1,12 +1,10 @@
 import json
 import xml.etree.ElementTree as ET
 
-from django.utils.safestring import mark_safe
-from django.urls import reverse
-from django.shortcuts import redirect
-
 from django.http import HttpResponse
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils.safestring import mark_safe
 
 from apps.businesses.models import Business
 from apps.products.models import Product
