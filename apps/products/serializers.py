@@ -44,7 +44,6 @@ class ProductSerializer(serializers.ModelSerializer):
         )
         read_only_fields = (
             "id",
-            "slug",
             "sku",
             "category_ids",
             "primary_image",
@@ -67,6 +66,14 @@ class ProductSerializer(serializers.ModelSerializer):
     def get_primary_image(self, obj):
         media = obj.media.filter(is_primary=True).first()
         return media.url if media else None
+
+    def validate_slug(self, value):
+        from django.utils.text import slugify
+
+        cleaned = slugify(value)
+        if not cleaned:
+            raise serializers.ValidationError("Enter a valid SEO slug.")
+        return cleaned[:260]
 
     def validate_name(self, value):
         cleaned = value.strip()
