@@ -8,6 +8,8 @@ from .models import Product
 class ProductSerializer(serializers.ModelSerializer):
     category_ids = serializers.SerializerMethodField()
     primary_image = serializers.SerializerMethodField()
+    assigned_attribute_ids = serializers.SerializerMethodField()
+    attribute_ids = serializers.ListField(child=serializers.UUIDField(), required=False, write_only=True)
 
     class Meta:
         model = Product
@@ -29,6 +31,8 @@ class ProductSerializer(serializers.ModelSerializer):
             "seo_description",
             "category_ids",
             "primary_image",
+            "assigned_attribute_ids",
+            "attribute_ids",
             "published_at",
             "archived_at",
             "created_at",
@@ -49,6 +53,9 @@ class ProductSerializer(serializers.ModelSerializer):
 
     def get_category_ids(self, obj):
         return [str(link.category_id) for link in obj.category_links.all()]
+
+    def get_assigned_attribute_ids(self, obj):
+        return [str(link.attribute_id) for link in obj.attribute_links.all()]
 
     def get_primary_image(self, obj):
         media = obj.media.filter(is_primary=True).first()
