@@ -494,6 +494,7 @@ if (root) {
     const data = new FormData(formElement);
     const payload = {
       name: String(data.get("name") || "").trim(),
+      slug: String(data.get("slug") || "").trim(),
       base_price: String(data.get("base_price") || ""),
       currency: "RWF",
       brand: String(data.get("brand") || "").trim(),
