@@ -13,7 +13,7 @@ class VariantSerializer(serializers.ModelSerializer):
     class Meta:
         model = ProductVariant
         fields = (
-            "id", "sku", "barcode", "price_adjustment", "explicit_price", "weight",
+            "id", "name", "sku", "barcode", "price_adjustment", "explicit_price", "weight",
             "dimensions", "is_active", "attribute_value_ids", "created_at", "updated_at",
         )
         read_only_fields = ("id", "sku", "created_at", "updated_at")
