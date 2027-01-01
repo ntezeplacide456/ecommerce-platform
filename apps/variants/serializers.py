@@ -6,6 +6,7 @@ from .models import ProductVariant
 
 
 class VariantSerializer(serializers.ModelSerializer):
+    name = serializers.CharField(max_length=200, allow_blank=False, required=True)
     attribute_value_ids = serializers.ListField(
         child=serializers.UUIDField(), write_only=True, required=False,
     )
