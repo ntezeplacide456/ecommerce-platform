@@ -152,7 +152,7 @@ def update_product(*, business, user, product, data, category_ids=None, request=
     requested_slug = payload.pop("slug", None)
     if requested_slug is not None:
         product.slug = unique_product_slug(
-            business, product.name, exclude_id=product.id, requested_slug=requested_slug
+            business, payload.get("name", product.name), exclude_id=product.id, requested_slug=requested_slug
         )
     if "currency" in payload and payload["currency"]:
         payload["currency"] = payload["currency"].upper()
