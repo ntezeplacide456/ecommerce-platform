@@ -9,6 +9,8 @@ class ProductSerializer(serializers.ModelSerializer):
     category_ids = serializers.SerializerMethodField()
     primary_image = serializers.SerializerMethodField()
     assigned_attribute_ids = serializers.SerializerMethodField()
+    assigned_promotion_ids = serializers.SerializerMethodField()
+    promotion_ids = serializers.ListField(child=serializers.UUIDField(), required=False, write_only=True)
     attribute_ids = serializers.ListField(child=serializers.UUIDField(), required=False, write_only=True)
 
     class Meta:
@@ -32,6 +34,8 @@ class ProductSerializer(serializers.ModelSerializer):
             "category_ids",
             "primary_image",
             "assigned_attribute_ids",
+            "assigned_promotion_ids",
+            "promotion_ids",
             "attribute_ids",
             "published_at",
             "archived_at",
@@ -53,6 +57,9 @@ class ProductSerializer(serializers.ModelSerializer):
 
     def get_category_ids(self, obj):
         return [str(link.category_id) for link in obj.category_links.all()]
+
+    def get_assigned_promotion_ids(self, obj):
+        return [str(link.promotion_id) for link in obj.promotion_links.all()]
 
     def get_assigned_attribute_ids(self, obj):
         return [str(link.attribute_id) for link in obj.attribute_links.all()]
