@@ -116,7 +116,7 @@
 
         <section class="portal-panel" data-catalog-section="inventory" hidden>
           <div class="portal-panel__heading"><p class="portal-eyebrow">STOCK CONTROL</p><h2>Inventory</h2><p>Set opening stock once, then use positive or negative adjustments whenever stock changes.</p></div>
-          <div class="portal-field"><label for="inventory-product-picker">Select product</label><select id="inventory-product-picker" data-inventory-product-picker></select></div>
+          <div class="portal-form-grid"><div class="portal-field"><label for="inventory-product-picker">Select product</label><select id="inventory-product-picker" data-inventory-product-picker></select></div><div class="portal-field"><label for="inventory-variant-picker">Stock item</label><select id="inventory-variant-picker" data-inventory-variant-picker><option value="">Main product stock</option></select><small>Choose a variant to manage its stock separately.</small></div></div>
           <form data-inventory-form>
             <div class="portal-form-grid">
               <div class="portal-field"><label for="stock-quantity">Quantity / adjustment</label><input id="stock-quantity" name="quantity_on_hand" type="number" step="1" required placeholder="Initial quantity"></div>
