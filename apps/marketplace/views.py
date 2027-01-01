@@ -35,7 +35,7 @@ def product_detail(request, product_id):
             "product": product,
             "seo_title": product.seo_title or product.name,
             "seo_description": product.seo_description or product.short_description or product.description[:300],
-            "seo_image": image_url,
+            "seo_image": request.build_absolute_uri(image_url) if image_url else "",
             "canonical_url": request.build_absolute_uri(),
         },
     )
