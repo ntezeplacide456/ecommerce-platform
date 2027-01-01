@@ -782,6 +782,7 @@ if (root) {
 
   $("[data-inventory-product-picker]").addEventListener("change", async (event) => {
     activeInventoryProduct = products.find((product) => product.id === event.target.value) || null;
+    await loadInventoryVariantOptions();
     await loadInventory();
   });
 
