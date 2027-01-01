@@ -550,6 +550,7 @@ if (root) {
     try {
       await apiPost(endpoint(`products/${activeVariantProduct.id}/variants/`), {
         name: String(data.get("name") || "").trim(),
+        name: String(data.get("name") || "").trim(),
         barcode: data.get("barcode") || "",
         price_adjustment: data.get("price_adjustment") || "0",
         explicit_price: data.get("explicit_price") || null,
