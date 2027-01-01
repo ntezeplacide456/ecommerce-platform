@@ -1,7 +1,17 @@
 {% extends "layouts/marketplace.html" %}
 {% load static %}
 
-{% block title %}Product — Gura Go{% endblock %}
+{% block title %}{{ seo_title }} | {{ product.business.name }}{% endblock %}
+{% block description %}{{ seo_description|default:product.name|striptags|truncatechars:300 }}{% endblock %}
+{% block extra_head %}
+  <link rel="canonical" href="{{ canonical_url }}">
+  <meta property="og:type" content="product">
+  <meta property="og:title" content="{{ seo_title|escape }}">
+  <meta property="og:description" content="{{ seo_description|default:product.name|striptags|truncatechars:300|escape }}">
+  <meta property="og:url" content="{{ canonical_url }}">
+  {% if seo_image %}<meta property="og:image" content="{{ seo_image }}">{% endif %}
+  <meta name="twitter:card" content="summary_large_image">
+{% endblock %}
 
 {% block extra_css %}
   <link rel="stylesheet" href="{% static 'css/pages/product-detail.css' %}">
@@ -9,6 +19,7 @@
 
 {% block content %}
 <div class="container section" data-product-detail data-product-id="{{ product_id }}">
+  <noscript><article class="product-seo-fallback"><h1>{{ product.name }}</h1><p>{{ product.short_description|default:product.description|linebreaksbr }}</p><p>{{ product.currency }} {{ product.base_price }}</p><a href="/businesses/{{ product.business_id }}/">Visit {{ product.business.name }}</a></article></noscript>
   <div class="product-detail-skeleton" data-skeleton>
     <div class="skeleton skeleton--image"></div>
     <div class="stack">
