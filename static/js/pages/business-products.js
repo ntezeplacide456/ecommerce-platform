@@ -215,6 +215,7 @@ if (root) {
         activeInventoryProduct = product;
         $("[data-inventory-product-picker]").value = product.id;
         activateSection("inventory");
+        await loadInventoryVariantOptions();
         await loadInventory();
       });
       if (product.product_type === "VARIABLE") {
