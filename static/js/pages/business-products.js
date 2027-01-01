@@ -785,6 +785,11 @@ if (root) {
     await loadInventory();
   });
 
+  $("[data-inventory-variant-picker]").addEventListener("change", async (event) => {
+    activeInventoryVariantId = event.target.value || null;
+    await loadInventory();
+  });
+
   $("[data-inventory-form]").addEventListener("submit", async (event) => {
     event.preventDefault();
     const formElement = event.currentTarget;
@@ -814,6 +819,7 @@ if (root) {
         }
         await apiPost(endpoint("inventory/initialize/"), {
           product_id: activeInventoryProduct.id,
+          variant_id: activeInventoryVariantId,
           quantity_on_hand: quantity,
           reason: data.get("reason"),
         });
