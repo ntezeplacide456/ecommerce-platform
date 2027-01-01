@@ -34,6 +34,7 @@ if (root) {
   let products = [];
   let categories = [];
   let attributes = [];
+  let promotions = [];
   let editingId = null;
   let activeVariantProduct = null;
   let activeMediaProduct = null;
@@ -236,6 +237,10 @@ if (root) {
       ]) {
         if (form.elements.namedItem(key)) form.elements.namedItem(key).value = item[key] ?? "";
       }
+      const selectedPromotions = new Set(item.assigned_promotion_ids || []);
+      for (const option of $("[data-product-promotions]").options) {
+        option.selected = selectedPromotions.has(option.value);
+      }
       const selectedAttributes = new Set(item.assigned_attribute_ids || []);
       for (const option of $("[data-product-attributes]").options) {
         option.selected = selectedAttributes.has(option.value);
@@ -357,6 +362,17 @@ if (root) {
     target.replaceChildren();
     try {
       const items = await apiGet(endpoint("promotions/"));
+      promotions = items.filter((promotion) => promotion.promotion_type === "PRODUCT");
+      const productPromotionSelect = $("[data-product-promotions]");
+      if (productPromotionSelect) {
+        const selected = new Set([...productPromotionSelect.selectedOptions].map((option) => option.value));
+        productPromotionSelect.replaceChildren();
+        for (const promotion of promotions) {
+          const option = new Option(`${promotion.name} · ${promotion.status}`, promotion.id);
+          option.selected = selected.has(promotion.id);
+          productPromotionSelect.add(option);
+        }
+      }
       if (!items.length) target.append(node("p", "No promotions have been created yet.", "portal-notice"));
       for (const promotion of items) {
         const row = node("div", undefined, "portal-product-row");
@@ -488,6 +504,7 @@ if (root) {
       seo_description: String(data.get("seo_description") || "").trim(),
       category_ids: [...$("[data-product-categories]").selectedOptions].map((option) => option.value),
       attribute_ids: [...$("[data-product-attributes]").selectedOptions].map((option) => option.value),
+      promotion_ids: [...$("[data-product-promotions]").selectedOptions].map((option) => option.value),
     };
     button.disabled = true;
     button.textContent = "Saving…";
