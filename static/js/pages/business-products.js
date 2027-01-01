@@ -196,7 +196,7 @@ if (root) {
       if (product.publication_status === "PUBLISHED" && access.permissions["product.unpublish"]) {
         addAction("Unpublish", () => publication(product, "unpublish"));
       } else if (product.publication_status !== "ARCHIVED" && access.permissions["product.publish"]) {
-        addAction("Publish", () => publication(product, "publish"), "portal-button portal-button--primary");
+        addAction("Make available", () => publication(product, "publish"), "portal-button portal-button--primary");
       }
       if (product.publication_status !== "ARCHIVED" && access.permissions["product.delete"]) {
         addAction("Archive", () => archive(product), "portal-text-link");
@@ -233,7 +233,7 @@ if (root) {
       editingId = item.id;
       const form = $("[data-product-form]");
       for (const key of [
-        "name", "base_price", "brand", "product_type", "visibility",
+        "name", "slug", "base_price", "brand", "product_type", "visibility",
         "short_description", "description", "seo_title", "seo_description",
       ]) {
         if (form.elements.namedItem(key)) form.elements.namedItem(key).value = item[key] ?? "";
@@ -302,7 +302,7 @@ if (root) {
         const row = node("div", undefined, "portal-product-row");
         const info = node("div", undefined, "portal-product-row__details");
         info.append(
-          node("strong", variant.sku),
+          node("strong", variant.name || variant.sku),
           node("small", `Price: ${variant.explicit_price ?? "Uses base price"} · Adjustment: ${variant.price_adjustment}`),
         );
         const remove = node("button", "Remove", "portal-text-link");
@@ -538,6 +538,7 @@ if (root) {
     }
     try {
       await apiPost(endpoint(`products/${activeVariantProduct.id}/variants/`), {
+        name: String(data.get("name") || "").trim(),
         barcode: data.get("barcode") || "",
         price_adjustment: data.get("price_adjustment") || "0",
         explicit_price: data.get("explicit_price") || null,
