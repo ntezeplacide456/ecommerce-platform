@@ -63,7 +63,7 @@ class VariantListCreateView(APIView):
 
         create_audit_log(
             actor=request.user, business=business, action="variant.created",
-            target=variant, new={"sku": variant.sku}, request=request,
+            target=variant, new={"name": variant.name, "sku": variant.sku}, request=request,
         )
         return Response(VariantSerializer(variant).data, status=201)
 
@@ -97,7 +97,7 @@ class VariantDetailView(APIView):
         variant.save()
         create_audit_log(
             actor=request.user, business=business, action="variant.updated",
-            target=variant, new={"sku": variant.sku}, request=request,
+            target=variant, new={"name": variant.name, "sku": variant.sku}, request=request,
         )
         return Response(VariantSerializer(variant).data)
 
