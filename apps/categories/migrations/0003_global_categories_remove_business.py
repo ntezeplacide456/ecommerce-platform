@@ -15,8 +15,9 @@ def make_categories_global(apps, schema_editor):
 
         if canonical is None:
             category.slug = base_slug
-            category.business_id = None
-            category.save(update_fields=["slug", "business"])
+            # Keep the legacy business FK intact until RemoveField drops the column.
+            # Setting it to NULL here violates the existing NOT NULL constraint.
+            category.save(update_fields=["slug"])
             canonical_by_slug[slug_key] = category
             continue
 
