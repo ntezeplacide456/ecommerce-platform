@@ -44,7 +44,7 @@
                 <div class="portal-field"><label for="product-type">Product type</label><select id="product-type" name="product_type"><option value="SIMPLE">Simple product</option><option value="VARIABLE">Variable product</option></select></div>
                 <div class="portal-field"><label for="product-visibility">Storefront visibility</label><select id="product-visibility" name="visibility"><option value="PUBLIC">Public</option><option value="HIDDEN">Hidden</option><option value="RESTRICTED">Restricted</option></select></div>
               </div>
-              <div class="portal-field"><label for="product-categories">Categories</label><select id="product-categories" name="category_ids" multiple size="5" data-product-categories></select><small>Choose one or more categories maintained by Platform Admin.</small></div>
+              <div class="portal-field"><label for="product-category-search">Find categories</label><input id="product-category-search" type="search" placeholder="Search categories…" data-category-search autocomplete="off"><label for="product-categories">Categories</label><select id="product-categories" name="category_ids" multiple size="5" data-product-categories></select><small>Choose one or more categories maintained by Platform Admin.</small></div>
               <div class="portal-field"><label for="product-short-description">Short description</label><input id="product-short-description" name="short_description" maxlength="500"></div>
               <div class="portal-field"><label for="product-description">Full description</label><textarea id="product-description" name="description" rows="4"></textarea></div>
               <details class="portal-advanced"><summary>Search engine optimisation</summary><div class="portal-form-grid"><div class="portal-field"><label for="product-seo-title">SEO title</label><input id="product-seo-title" name="seo_title" maxlength="200"></div><div class="portal-field"><label for="product-seo-description">SEO description</label><input id="product-seo-description" name="seo_description" maxlength="500"></div></div></details>
@@ -111,14 +111,14 @@
         </section>
 
         <section class="portal-panel" data-catalog-section="inventory" hidden>
-          <div class="portal-panel__heading"><p class="portal-eyebrow">STOCK CONTROL</p><h2>Inventory</h2><p>Set initial stock for a product. Existing stock must be changed through stock adjustments.</p></div>
+          <div class="portal-panel__heading"><p class="portal-eyebrow">STOCK CONTROL</p><h2>Inventory</h2><p>Set opening stock once, then use positive or negative adjustments whenever stock changes.</p></div>
           <div class="portal-field"><label for="inventory-product-picker">Select product</label><select id="inventory-product-picker" data-inventory-product-picker></select></div>
           <form data-inventory-form>
             <div class="portal-form-grid">
-              <div class="portal-field"><label for="stock-quantity">Quantity on hand</label><input id="stock-quantity" name="quantity_on_hand" type="number" min="0" step="1" required></div>
+              <div class="portal-field"><label for="stock-quantity">Quantity / adjustment</label><input id="stock-quantity" name="quantity_on_hand" type="number" step="1" required placeholder="Initial quantity"></div>
               <div class="portal-field"><label for="stock-reason">Reason</label><input id="stock-reason" name="reason" value="Initial stock"></div>
             </div>
-            <p class="portal-form-message" data-inventory-message role="status"></p><button class="portal-button portal-button--primary" type="submit">Save initial stock</button>
+            <p class="portal-form-message" data-inventory-message role="status"></p><button class="portal-button portal-button--primary" type="submit">Set initial stock</button>
           </form>
         </section>
 
