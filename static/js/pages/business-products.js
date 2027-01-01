@@ -583,8 +583,9 @@ if (root) {
     }
   });
 
-  $("[data-inventory-product-picker]").addEventListener("change", (event) => {
+  $("[data-inventory-product-picker]").addEventListener("change", async (event) => {
     activeInventoryProduct = products.find((product) => product.id === event.target.value) || null;
+    await loadInventory();
   });
 
   $("[data-inventory-form]").addEventListener("submit", async (event) => {
