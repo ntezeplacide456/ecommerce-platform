@@ -8,12 +8,12 @@
 <link rel="stylesheet" href="{% static 'css/pages/business-payments.css' %}">
 {% endblock %}
 {% block body %}
-<main id="main" class="portal-shell">
-  <header class="portal-header">
-    <a class="portal-brand" href="/businesses/{{ business.id }}/manage/"><span class="portal-brand__mark">G</span><span>Gura<span>Go</span><small>BUSINESS</small></span></a>
-    <a class="portal-text-link" href="/businesses/{{ business.id }}/manage/">Back to overview</a>
-  </header>
-  <section class="portal-content business-payments" data-business-payments data-business-id="{{ business.id }}">
+<div class="business-workspace" data-business-portal data-business-id="{{ business.id }}">
+  {% include "business/_portal_sidebar.html" with active_nav="payments" %}
+  <main class="business-main" id="main">
+    {% include "business/_portal_topbar.html" with page_title="Payment settings" %}
+    <div class="business-content">
+      <section class="portal-content business-payments" data-business-payments data-business-id="{{ business.id }}">
     <div class="portal-form-heading"><p class="portal-eyebrow">WORKSPACE SETTINGS</p><h1>Offline payment instructions</h1><p>Manage the mobile-money details customers use to pay for your products.</p></div>
     <div class="business-payments__grid">
       <section class="portal-form">
@@ -33,6 +33,7 @@
       <section class="stack">
         <div><h2 class="h3">Configured payment methods</h2><p class="text-muted">Product-specific methods override the business default for that product.</p></div>
         <div class="stack" data-payment-method-list aria-live="polite"><div class="portal-form">Loading payment methods…</div></div>
+      </section>
       </section>
     </div>
   </main>

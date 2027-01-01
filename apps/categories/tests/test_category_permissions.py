@@ -27,17 +27,8 @@ def test_category_tree_uses_canonical_category_view_permission():
             "city": "Kigali",
         },
     )
-    parent = Category.objects.create(
-        business=business,
-        name="Electronics",
-        slug="electronics",
-    )
-    Category.objects.create(
-        business=business,
-        parent=parent,
-        name="Phones",
-        slug="phones",
-    )
+    parent = Category.objects.create(name="Electronics", slug="electronics")
+    Category.objects.create(parent=parent, name="Phones", slug="phones")
 
     client = APIClient()
     client.force_authenticate(owner)
@@ -46,6 +37,19 @@ def test_category_tree_uses_canonical_category_view_permission():
     assert response.status_code == 200
     assert response.data[0]["name"] == "Electronics"
     assert response.data[0]["children"][0]["name"] == "Phones"
+
+    second_business = register_business(
+        user=owner,
+        data={
+            "name": "Second Category Shop",
+            "contact_email": "second-category-shop@example.com",
+            "country": "RW",
+            "city": "Kigali",
+        },
+    )
+    second_response = client.get(f"/api/v1/businesses/{second_business.id}/categories/tree/")
+    assert second_response.status_code == 200
+    assert second_response.data[0]["name"] == "Electronics"
 
 
 @pytest.mark.django_db
