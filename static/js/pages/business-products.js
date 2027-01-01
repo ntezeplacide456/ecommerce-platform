@@ -236,6 +236,10 @@ if (root) {
       ]) {
         if (form.elements.namedItem(key)) form.elements.namedItem(key).value = item[key] ?? "";
       }
+      const selectedAttributes = new Set(item.assigned_attribute_ids || []);
+      for (const option of $("[data-product-attributes]").options) {
+        option.selected = selectedAttributes.has(option.value);
+      }
       const selected = new Set(item.category_ids || []);
       for (const option of $("[data-product-categories]").options) {
         option.selected = selected.has(option.value);
@@ -253,6 +257,8 @@ if (root) {
 
   const loadAttributes = async () => {
     const valueSelect = $("[data-variant-attributes]");
+    const productAttributeSelect = $("[data-product-attributes]");
+    if (productAttributeSelect) productAttributeSelect.replaceChildren();
     const parentSelect = $("[data-attribute-value-form] select[name='attribute_id']");
     const list = $("[data-attribute-list]");
     valueSelect.replaceChildren();
@@ -262,6 +268,7 @@ if (root) {
       attributes = await apiGet(endpoint("attributes/"));
       for (const attribute of attributes) {
         parentSelect.add(new Option(attribute.name, attribute.id));
+        if (productAttributeSelect) productAttributeSelect.add(new Option(`${attribute.name} (${attribute.data_type})`, attribute.id));
         const values = await apiGet(endpoint(`attributes/${attribute.id}/values/`));
         for (const value of values) {
           valueSelect.add(new Option(`${attribute.name}: ${value.display_label || value.value}`, value.id));
@@ -480,6 +487,7 @@ if (root) {
       seo_title: String(data.get("seo_title") || "").trim(),
       seo_description: String(data.get("seo_description") || "").trim(),
       category_ids: [...$("[data-product-categories]").selectedOptions].map((option) => option.value),
+      attribute_ids: [...$("[data-product-attributes]").selectedOptions].map((option) => option.value),
     };
     button.disabled = true;
     button.textContent = "Saving…";
