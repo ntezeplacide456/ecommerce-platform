@@ -411,6 +411,16 @@ if (root) {
     try {
       inventoryItems = await apiGet(endpoint("inventory/"));
       const item = inventoryItems.find((row) => row.product_id === activeInventoryProduct?.id && !row.variant_id);
+      const inventoryList = $("[data-inventory-list]");
+      if (inventoryList) {
+        inventoryList.replaceChildren();
+        if (!inventoryItems.length) inventoryList.append(node("p", "No inventory records yet. Select a product and set its opening stock.", "portal-notice"));
+        for (const stock of inventoryItems) {
+          const row = node("div", undefined, "portal-product-row");
+          row.append(node("strong", stock.product_name || "Product"), node("small", stock.quantity_on_hand + " on hand · " + stock.quantity_reserved + " reserved · " + stock.quantity_available + " available"));
+          inventoryList.append(row);
+        }
+      }
       const form = $("[data-inventory-form]");
       const submit = form.querySelector("[type='submit']");
       const quantity = form.elements.namedItem("quantity_on_hand");
