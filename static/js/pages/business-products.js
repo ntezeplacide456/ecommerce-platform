@@ -74,17 +74,34 @@ if (root) {
   const renderCategoryTree = (tree) => {
     const target = $("[data-category-tree]");
     const picker = $("[data-product-categories]");
+    const options = $("[data-category-options]");
     if (target) target.replaceChildren();
     if (picker) picker.replaceChildren();
+    if (options) options.replaceChildren();
     const rows = flatten(tree);
-    if (!rows.length && target) {
-      target.append(node("p", "No platform categories are available yet. Contact Platform Admin.", "portal-notice"));
-    }
+    if (!rows.length && target) target.append(node("p", "No platform categories are available yet. Contact Platform Admin.", "portal-notice"));
     for (const item of rows) {
-      const label = `${"— ".repeat(item.depth)}${item.name}`;
+      const label = "— ".repeat(item.depth) + item.name;
       if (target) target.append(node("div", label, "portal-category-item"));
       if (picker) picker.add(new Option(label, item.id));
+      if (options) {
+        const wrapper = node("label", undefined, "portal-category-option");
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.value = item.id;
+        checkbox.addEventListener("change", () => {
+          const option = [...picker.options].find((entry) => entry.value === item.id);
+          if (option) option.selected = checkbox.checked;
+        });
+        wrapper.append(checkbox, node("span", label));
+        options.append(wrapper);
+      }
     }
+  };
+
+  const syncCategoryOptions = () => {
+    const selected = new Set([...$("[data-product-categories]").selectedOptions].map((option) => option.value));
+    for (const checkbox of $("[data-category-options]").querySelectorAll("input[type=checkbox]")) checkbox.checked = selected.has(checkbox.value);
   };
 
   const loadCategories = async () => {
@@ -99,6 +116,7 @@ if (root) {
       for (const option of $("[data-product-categories]").options) {
         option.hidden = Boolean(term) && !option.textContent.toLocaleLowerCase().includes(term);
       }
+      for (const item of $("[data-category-options]").children) item.hidden = Boolean(term) && !item.textContent.toLocaleLowerCase().includes(term);
     });
   }
 
@@ -248,9 +266,8 @@ if (root) {
         option.selected = selectedAttributes.has(option.value);
       }
       const selected = new Set(item.category_ids || []);
-      for (const option of $("[data-product-categories]").options) {
-        option.selected = selected.has(option.value);
-      }
+      for (const option of $("[data-product-categories]").options) option.selected = selected.has(option.value);
+      syncCategoryOptions();
       $("[data-product-form-panel]").hidden = false;
       $("[data-product-form-title]").textContent = "Edit product";
       $("[data-save-product]").textContent = "Save changes";
