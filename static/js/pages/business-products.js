@@ -308,8 +308,41 @@ if (root) {
         for (const value of values) {
           valueSelect.add(new Option(`${attribute.name}: ${value.display_label || value.value}`, value.id));
         }
-        const row = node("div", undefined, "portal-product-row");
-        row.append(node("strong", attribute.name), node("small", `${attribute.data_type} · ${values.length} value(s)`));
+        const row = node("article", undefined, "portal-attribute-card");
+        const heading = node("div", undefined, "portal-attribute-card__heading");
+        heading.append(node("strong", attribute.name), node("small", `${attribute.data_type} · ${values.length} value(s)`));
+        const editAttribute = node("button", "Rename", "portal-button portal-button--quiet");
+        editAttribute.type = "button";
+        editAttribute.addEventListener("click", async () => {
+          const name = window.prompt("Attribute name", attribute.name);
+          if (!name || !name.trim() || name.trim() === attribute.name) return;
+          try { await apiPatch(endpoint(`attributes/${attribute.id}/`), { name: name.trim() }); await loadAttributes(); }
+          catch (error) { setMessage("[data-attribute-message]", error.message || "Attribute could not be updated."); }
+        });
+        heading.append(editAttribute);
+        const valueList = node("div", undefined, "portal-attribute-values");
+        for (const value of values) {
+          const chip = node("div", undefined, "portal-attribute-value");
+          chip.append(node("span", value.display_label || value.value));
+          const editValue = node("button", "Edit", "portal-text-link");
+          editValue.type = "button";
+          editValue.addEventListener("click", async () => {
+            const updated = window.prompt("Attribute value", value.value);
+            if (!updated || !updated.trim() || updated.trim() === value.value) return;
+            try { await apiPatch(endpoint(`attributes/${attribute.id}/values/${value.id}/`), { value: updated.trim(), display_label: updated.trim() }); await loadAttributes(); }
+            catch (error) { setMessage("[data-attribute-value-message]", error.message || "Value could not be updated."); }
+          });
+          const deleteValue = node("button", "Remove", "portal-text-link");
+          deleteValue.type = "button";
+          deleteValue.addEventListener("click", async () => {
+            if (!window.confirm(`Remove “${value.display_label || value.value}”?`)) return;
+            try { await apiDelete(endpoint(`attributes/${attribute.id}/values/${value.id}/`)); await loadAttributes(); }
+            catch (error) { setMessage("[data-attribute-value-message]", error.message || "Value could not be removed."); }
+          });
+          chip.append(editValue, deleteValue);
+          valueList.append(chip);
+        }
+        row.append(heading, valueList);
         list.append(row);
       }
     } catch (error) {
