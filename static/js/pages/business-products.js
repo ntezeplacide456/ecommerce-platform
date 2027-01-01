@@ -797,14 +797,23 @@ if (root) {
       return;
     }
     try {
-      await apiPost(endpoint("promotions/"), {
+      const payload = {
         name: data.get("name"),
         promotion_type: data.get("promotion_type"),
         discount_type: data.get("discount_type"),
         discount_value: data.get("discount_value"),
         starts_at: startsAt.toISOString(),
         ends_at: endsAt.toISOString(),
-      });
+      };
+      if (editingPromotionId) {
+        await apiPatch(endpoint("promotions/" + editingPromotionId + "/"), payload);
+        editingPromotionId = null;
+        formElement.querySelector("[type=submit]").textContent = "Create promotion";
+        setMessage("[data-promotion-message]", "Promotion updated successfully.");
+      } else {
+        await apiPost(endpoint("promotions/"), payload);
+        setMessage("[data-promotion-message]", "Promotion created as a draft.");
+      }
       resetForm(formElement);
       setMessage("[data-promotion-message]", "Promotion created as a draft.");
       await loadPromotions();
