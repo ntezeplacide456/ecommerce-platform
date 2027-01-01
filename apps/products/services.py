@@ -4,11 +4,11 @@ from django.utils import timezone
 from django.utils.text import slugify
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
+from apps.attributes.models import Attribute
 from apps.audit_logs.services import create_audit_log
 from apps.authorization.services import has_business_permission
 from apps.businesses.models import Business
 from apps.categories.models import Category
-from apps.attributes.models import Attribute
 from apps.promotions.models import Promotion, PromotionProduct
 
 from .models import Product, ProductAttribute, ProductCategory
