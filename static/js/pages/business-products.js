@@ -553,6 +553,19 @@ if (root) {
     }
   });
 
+  $("[data-create-inline-attribute]").addEventListener("click", async () => {
+    const name = $("[name=inline_attribute_name]").value.trim();
+    const dataType = $("[name=inline_attribute_type]").value;
+    if (!name) { setMessage("[data-inline-attribute-message]", "Enter an attribute name."); return; }
+    try {
+      const created = await apiPost(endpoint("attributes/"), { name, data_type: dataType, is_variant_attribute: true });
+      await loadAttributes();
+      const option = [...$("[data-product-attributes]").options].find((item) => item.value === created.id);
+      if (option) option.selected = true;
+      $("[name=inline_attribute_name]").value = "";
+      setMessage("[data-inline-attribute-message]", created.name + " was saved and selected for this product.");
+    } catch (error) { setMessage("[data-inline-attribute-message]", error.message || "Attribute could not be created."); }
+  });
   $("[data-attribute-form]").addEventListener("submit", async (event) => {
     event.preventDefault();
     const formElement = event.currentTarget;
