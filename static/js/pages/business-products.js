@@ -503,6 +503,23 @@ if (root) {
     }
   };
 
+  const loadInventoryVariantOptions = async () => {
+    const picker = $("[data-inventory-variant-picker]");
+    picker.replaceChildren(new Option("Main product stock", ""));
+    activeInventoryVariantId = null;
+    if (!activeInventoryProduct || activeInventoryProduct.product_type !== "VARIABLE") {
+      picker.disabled = true;
+      return;
+    }
+    try {
+      const variants = await apiGet(endpoint("products/" + activeInventoryProduct.id + "/variants/"));
+      picker.disabled = false;
+      for (const variant of variants) picker.add(new Option(variant.name || variant.sku, variant.id));
+    } catch (error) {
+      picker.disabled = true;
+      setMessage("[data-inventory-message]", error.message || "Variants could not be loaded.");
+    }
+  };
   const loadInventory = async () => {
     try {
       inventoryItems = await apiGet(endpoint("inventory/"));
