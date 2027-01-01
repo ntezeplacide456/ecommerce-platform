@@ -6,6 +6,7 @@ from .models import Product
 
 
 class ProductSerializer(serializers.ModelSerializer):
+    slug = serializers.SlugField(max_length=260, required=False, allow_blank=True)
     category_ids = serializers.SerializerMethodField()
     primary_image = serializers.SerializerMethodField()
     assigned_attribute_ids = serializers.SerializerMethodField()
@@ -71,8 +72,6 @@ class ProductSerializer(serializers.ModelSerializer):
         from django.utils.text import slugify
 
         cleaned = slugify(value)
-        if not cleaned:
-            raise serializers.ValidationError("Enter a valid SEO slug.")
         return cleaned[:260]
 
     def validate_name(self, value):
