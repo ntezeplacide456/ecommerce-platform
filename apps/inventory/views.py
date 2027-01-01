@@ -33,6 +33,7 @@ class InventoryListView(APIView):
                 "product_id": str(item.product_id),
                 "product_name": item.product.name,
                 "variant_id": str(item.variant_id) if item.variant_id else None,
+                "variant_name": item.variant.name if item.variant_id else None,
                 "quantity_on_hand": item.quantity_on_hand,
                 "quantity_reserved": item.quantity_reserved,
                 "quantity_available": item.quantity_available,
