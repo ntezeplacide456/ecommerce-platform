@@ -84,6 +84,7 @@ urlpatterns = [
     path("register/", marketplace_views.customer_register, name="customer-register"),
     path("", marketplace_views.home, name="marketplace-home"),
     path("catalog/", marketplace_views.catalog, name="marketplace-catalog"),
+    path("products/<uuid:product_id>/<slug:slug>/", marketplace_views.product_detail, name="marketplace-product-detail-slug"),
     path(
         "products/<uuid:product_id>/",
         marketplace_views.product_detail,
